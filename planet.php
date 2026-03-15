@@ -126,9 +126,9 @@ if($user['location'] != $planet_loc) {
 			print_page("Attacking Planet","The admin has disabled planet attacks.");
 		} elseif($user['turns'] < $planet_attack_turn_cost) {
 			print_page("Attack Failed","You don't have the <b>$planet_attack_turn_cost</b> turns to use for the attack.");
-		} elseif(ereg("so",$user_ship['config'])) {
+		} elseif(preg_match('/so/', $user_ship['config'])) {
 			print_page("Planet","Your ship is not equipped to attack planets.");
-		} elseif(ereg("no",$user_ship['config'])) {
+		} elseif(preg_match('/no/', $user_ship['config'])) {
 			print_page("Attacking Planet","You may not attack using a ship that cannot attack.");
 		} elseif(!isset($sure)) {
 			get_var('Attacking Planet','planet.php',"Are you sure you want to attack the planet <b class=b1>$planet[planet_name]</b>?",'sure','yes');
@@ -306,7 +306,7 @@ if($user['location'] != $planet_loc) {
 
 			function inc_dam($stat,$ship,$num){
 			#user battleship
-				if (eregi($stat,$ship['config'])){
+				if (preg_match('/' . preg_quote($stat, '/') . '/i', $ship['config'])){
 					return $num;
 				}
 			}

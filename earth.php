@@ -77,10 +77,10 @@ if(isset($ship_shop)) {
 			$bat_text .= make_row(array("<a href=ship_build.php?ship_type=$type_id>$ship_stats[name]</a>", "$ship_stats[class_abbr]","<b>$ship_stats[cost]</b>", "<a href=ship_build.php?ship_type=$type_id>Buy One</a>", "$link<b></b></a>"));
 		} elseif($ship_stats['type'] == "Raider") {
 			$rd_text .= make_row(array("<a href=ship_build.php?ship_type=$type_id>$ship_stats[name]</a>", "$ship_stats[class_abbr]", "<b>$ship_stats[cost]</b>", "$link<b></b></a>","<b>$ship_stats[cost]</b>", "<a href=ship_build.php?ship_type=$type_id>Buy One</a>", "$link<b></b></a>"));
-		} elseif(eregi("Carrier",$ship_stats['type'])) {
+		} elseif(preg_match('/Carrier/i', $ship_stats['type'])) {
 			$car_text .= make_row(array("<a href=ship_build.php?ship_type=$type_id>$ship_stats[name]</a>", "$ship_stats[class_abbr]", "<b>$ship_stats[cost]</b>", "<a href=ship_build.php?ship_type=$type_id>Buy One</a>", "$link<b></b></a>"));
 		} else {
-			if($user['one_brob'] > 0 && eregi("oo",$ship_stats['config'])) {
+			if($user['one_brob'] > 0 && preg_match('/oo/i', $ship_stats['config'])) {
 				$ship_stats['cost'] = $ship_stats['cost'] * $user['one_brob'];
 			}
 			$other_text .= make_row(array("<a href=ship_build.php?ship_type=$type_id>$ship_stats[name]</a>", "$ship_stats[class_abbr]", "$ship_stats[type]", "<b>$ship_stats[cost]</b>", "<a href=ship_build.php?ship_type=$type_id>Buy One</a>", "$link<b></b></a>"));

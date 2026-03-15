@@ -24,19 +24,22 @@ function randomStr($len)
 
 function getVar($game, $name)
 {
-	$value = mysql_query("SELECT `value` FROM `{$game}_db_vars` WHERE `name`='" .
+	global $database_link;
+
+	$value = mysqli_query($database_link, "SELECT `value` FROM `{$game}_db_vars` WHERE `name`='" .
 	 addslashes($name) . "'");
 
 	if (!$value) {
 		return false;
 	}
 
-	return mysql_result($value, 0, 'value');
+	$row = mysqli_fetch_assoc($value);
+	return $row ? $row['value'] : false;
 }
 
 
-if (!(mysql_connect(DATABASE_HOST, DATABASE_USER, DATABASE_PASSWORD) &&
-      mysql_select_db(DATABASE))) {
+$database_link = mysqli_connect(DATABASE_HOST, DATABASE_USER, DATABASE_PASSWORD, DATABASE);
+if (!$database_link) {
 	exit;
 }
 

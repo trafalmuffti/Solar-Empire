@@ -90,8 +90,9 @@ function recursive_stripslashes(&$var) {
 **********************/
 function dbDie()
 {
+	global $database_link;
 	headers_sent() or header('Content-Type: text/plain');
-	print "ERROR!\n" . mysql_error() . "\nBACKTRACE\n";
+	print "ERROR!\n" . mysqli_error($database_link) . "\nBACKTRACE\n";
 	var_dump(debug_backtrace());
 	exit();
 }
@@ -100,16 +101,15 @@ Function: connect to the database. Will write to the error log if cannot connect
 */
 function db_connect(){
 	global $database_link;
-	$database_link = @mysql_connect(DATABASE_HOST, DATABASE_USER, DATABASE_PASSWORD) or
-	 die("No connection to the Database could be created.<p>The following error was reported:<br><b>".mysql_error()."</b>");
-	mysql_select_db(DATABASE, $database_link) or mysql_die("");
+	$database_link = @mysqli_connect(DATABASE_HOST, DATABASE_USER, DATABASE_PASSWORD, DATABASE) or
+	 die("No connection to the Database could be created.<p>The following error was reported:<br><b>".mysqli_connect_error()."</b>");
 }
 
 //send a query to the database.
 function db($string)
 {
 	global $db_func_query, $database_link;
-	$db_func_query = mysql_query($string, $database_link) or dbDie();
+	$db_func_query = mysqli_query($database_link, $string) or dbDie();
 }
 
 //collect results of query made by db() function
@@ -117,9 +117,9 @@ function dbr($rest_type = 0)
 {
 	global $db_func_query;
 	if($rest_type == 0){
-		return mysql_fetch_array($db_func_query, MYSQL_BOTH);
+		return mysqli_fetch_array($db_func_query, MYSQLI_BOTH);
 	} else {
-		return mysql_fetch_assoc($db_func_query);
+		return mysqli_fetch_assoc($db_func_query);
 	}
 }
 
@@ -127,7 +127,7 @@ function dbr($rest_type = 0)
 function db2($string)
 {
 	global $db_func_query2, $database_link;
-	$db_func_query2 = mysql_query($string, $database_link) or dbDie();
+	$db_func_query2 = mysqli_query($database_link, $string) or dbDie();
 }
 
 //collect results of query made by db2() function
@@ -135,9 +135,9 @@ function dbr2($rest_type = 0)
 {
 	global $db_func_query2;
 	if($rest_type == 0){
-		return mysql_fetch_array($db_func_query2, MYSQL_BOTH);
+		return mysqli_fetch_array($db_func_query2, MYSQLI_BOTH);
 	} else {
-		return mysql_fetch_array($db_func_query2, MYSQL_ASSOC);
+		return mysqli_fetch_array($db_func_query2, MYSQLI_ASSOC);
 	}
 }
 
@@ -145,7 +145,7 @@ function dbr2($rest_type = 0)
 function dbn($string)
 {
 	global $database_link;
-	mysql_query($string, $database_link) or dbDie();
+	mysqli_query($database_link, $string) or dbDie();
 }
 
 
@@ -220,7 +220,7 @@ function mcit($text)
 	preg_replace('/\[hr\]/i', '<hr />',
 	preg_replace('/[^ \n]{128,}/', '<strong>Attempted spam!</strong> ',
 	/* Clever function to stop loads of lines being put on a page! */
-	preg_replace('/(\n+)/e', 'str_repeat("<br />", strlen("\1") === 1 ? 1 : 2) . "\n"',
+	preg_replace_callback('/(\n+)/', function($m) { return str_repeat('<br />', strlen($m[1]) === 1 ? 1 : 2) . "\n"; },
 
 	str_replace("\r", '', // windows sucks :(
 
@@ -243,29 +243,29 @@ Data update/insertion Functions
 //function to insert an entry into the user_history table
 function insert_history($l_id,$i_text)
 {
-	global $db_name;
+	global $db_name, $database_link;
 
 	if (empty($db_name)) {
 		$db_name = "None";
 	}
 
 	dbn('INSERT INTO user_history VALUES (' . (int)$l_id . ', ' . time() .
-	 ', \'' . mysql_real_escape_string($db_name) . '\', \'' .
-	 mysql_real_escape_string($i_text) . '\', \'' .
-	 mysql_real_escape_string($_SERVER['REMOTE_ADDR']) . '\', \'' .
-	 mysql_real_escape_string($_SERVER['HTTP_USER_AGENT']) . '\')');
+	 ', \'' . mysqli_real_escape_string($database_link, $db_name) . '\', \'' .
+	 mysqli_real_escape_string($database_link, $i_text) . '\', \'' .
+	 mysqli_real_escape_string($database_link, $_SERVER['REMOTE_ADDR']) . '\', \'' .
+	 mysqli_real_escape_string($database_link, $_SERVER['HTTP_USER_AGENT']) . '\')');
 }
 
 //post an entry into the news
 function post_news($headline)
 {
-	global $login_id, $db_name;
+	global $login_id, $db_name, $database_link;
 
 	db_connect();
 
-	dbn('INSERT INTO ' . $db_name . 
+	dbn('INSERT INTO ' . $db_name .
 	 '_news (timestamp, headline, login_id) VALUES (' . time() . ', \'' .
-	 mysql_real_escape_string($headline) . '\', ' . (int)$login_id . ')');
+	 mysqli_real_escape_string($database_link, $headline) . '\', ' . (int)$login_id . ')');
 }
 
 //function that will send a header correct e-mail, or return failure if it doesn't work
@@ -313,16 +313,19 @@ Authorisation Checking Functions
 //function that will check to see if a player is logged in using session_id's.
 //if user is the admin, it will set db_name, and game_info
 function check_auth() {
-	global $session_id, $login_id, $db_name, $p_user, $game_info;
+	global $session_id, $login_id, $db_name, $p_user, $game_info, $database_link;
 
 	//get all details for the user with that sessionid/login_id combo
 	//if the admin, don't use the session_id as a key
-	db("select * from user_accounts where login_id = '$login_id' && session_id = '$_COOKIE[session_id]'");
+	$safe_login_id = (int)$login_id;
+	$safe_session_id = mysqli_real_escape_string($database_link, $_COOKIE['session_id'] ?? '');
+	db("select * from user_accounts where login_id = '$safe_login_id' && session_id = '$safe_session_id'");
 	$p_user = dbr(1);
 
 	//admin session id/ session_exp
 	if ($login_id == 1) {
-		db("select * from se_games where session_id = '$session_id'");
+		$safe_sess = mysqli_real_escape_string($database_link, $session_id);
+		db("select * from se_games where session_id = '$safe_sess'");
 		$game_info = dbr(1);
 		$p_user['session_id'] = $game_info['session_id'];
 		$p_user['session_exp'] = $game_info['session_exp'];
@@ -341,20 +344,21 @@ function check_auth() {
 		header('Location: login_form.php');
 		exit;
 	} elseif ($login_id != 1) { //session o.k.
-		dbn("update user_accounts set session_exp = '$next_exp', page_views = page_views + 1 where login_id = '$login_id'");
+		dbn("update user_accounts set session_exp = " . (int)$next_exp . ", page_views = page_views + 1 where login_id = " . (int)$login_id);
 		++$p_user['page_views'];
 		$p_user['session_exp'] = $next_exp;
 		$db_name = $p_user['in_game'];
 	} elseif($login_id == 1){ //update admin session time
-		dbn("update se_games set session_exp = '$next_exp' where db_name = '$db_name'");
+		dbn("update se_games set session_exp = " . (int)$next_exp . " where db_name = '" . mysqli_real_escape_string($database_link, $db_name) . "'");
 		$p_user['session_exp'] = $next_exp;
 	}
 }
 
 function gameVars($db_name)
 {
-	$options = mysql_query("SELECT `name`, `value` from `{$db_name}_db_vars`") or die(mysql_error());
-	while (list($name, $value) = mysql_fetch_row($options)) {
+	global $database_link;
+	$options = mysqli_query($database_link, "SELECT `name`, `value` from `{$db_name}_db_vars`") or die(mysqli_error($database_link));
+	while (list($name, $value) = mysqli_fetch_row($options)) {
 		$GLOBALS[$name] = (int)$value;
 	}
 }
@@ -464,9 +468,9 @@ function create_rand_string($length)
 //returns id of ship inserted.
 function make_ship($ship_parts, $ship_owner)
 {
-	global $db_name;
+	global $db_name, $database_link;
 	dbn("insert into ${db_name}_ships (ship_name, login_id, login_name, clan_id, shipclass, class_name, class_name_abbr, fighters, max_fighters, max_shields, cargo_bays, mine_rate_metal, mine_rate_fuel, config, size, upgrades, move_turn_cost, point_value, num_ot, num_dt, num_pc, num_ew) values('".trim((string)$ship_parts['ship_name'])."', '$ship_owner[login_id]', '$ship_owner[login_name]', '$ship_owner[clan_id]', '$ship_parts[type_id]', '$ship_parts[name]', '$ship_parts[class_abbr]', '$ship_parts[fighters]', '$ship_parts[max_fighters]', '$ship_parts[max_shields]', '$ship_parts[cargo_bays]', '$ship_parts[mine_rate_metal]', '$ship_parts[mine_rate_fuel]', '$ship_parts[config]', '$ship_parts[size]', '$ship_parts[upgrades]', '$ship_parts[move_turn_cost]', '$ship_parts[point_value]', '$ship_parts[num_ot]', '$ship_parts[num_dt]', '$ship_parts[num_pc]', '$ship_parts[num_ew]')");
-	return mysql_insert_id();
+	return mysqli_insert_id($database_link);
 }
 
 // escape a string std

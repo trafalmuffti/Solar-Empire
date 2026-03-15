@@ -25,7 +25,7 @@ if(isset($quark)) {
 		print_page("Quark Displacer","This is an <b class=b1>Admin </b>planet, and cannot be attacked.");
 	} elseif(!$planet_info['fighters']) {
 		print_page("Quark Displacer","There is no point in attacking this planet with the Quark Displacer, as there are no fighters left on it to destroy.<p><a href=planet.php?planet_id=$planet_info[planet_id]>Land</a> on it, and then claim it to make it yours.");
-	} elseif(!ereg("sv",$user_ship['config'])) {
+	} elseif(!preg_match('/sv/',$user_ship['config'])) {
 		print_page("Quark Displacer","This ship does not have a Quark Displacer on it.");
 	} elseif(!isset($sure)) {
 		get_var('Quark Displacer','attack.php',"Are you sure you want to use the Quark Displacer against <b class=b1>$planet_info[planet_name]</b>?",'sure','yes');
@@ -87,7 +87,7 @@ if(isset($terra)) {
 		print_page("Terra Maelstrom","There is no point in attacking this planet with the Terra Maelstrom, as there are no fighters left on it to destroy.<p><a href=planet.php?planet_id=$planet_info[planet_id]>Land</a> on it, and then claim it to make it yours.");
 	} elseif($enable_superweapons == 0) {
 		print_page("Terra Maelstrom","The admin has disabled the use of terra maelstroms.");
-	} elseif(!ereg("sw",$user_ship['config'])) {
+	} elseif(!preg_match('/sw/',$user_ship['config'])) {
 		print_page("Terra Maelstrom","'Ready aim...<br>oh wait a minute, we don't HAVE a Terra Maelstrom installed Captain!'");
 	}	else {
 
@@ -186,11 +186,11 @@ if($target > 0) {
 		$error_str = " You can't attack during the first <b>$turns_before_attack</b> turns of having your account.";
 	} elseif($target['turns_run'] < $turns_safe && $user['login_id'] != ADMIN_ID) {
 		$error_str = " The owner of this still under the inital <b>$turns_safe</b> turns protection period.";
-	} elseif(ereg("na",$user_ship['config'])) {
+	} elseif(preg_match('/na/',$user_ship['config'])) {
 		$error_str = " Your ship doesn't have the ability to attack.";
-	} elseif(ereg("po",$user_ship['config'])) {
+	} elseif(preg_match('/po/',$user_ship['config'])) {
 		$error_str = " Your ship doesn't have the ability to attack other ships.";
-	} elseif(ereg("hs",$target_ship['config']) && !ereg("sc",$user_ship['config']) && $user['login_id'] != ADMIN_ID) {
+	} elseif(preg_match('/hs/',$target_ship['config']) && !preg_match('/sc/',$user_ship['config']) && $user['login_id'] != ADMIN_ID) {
 		$error_str = " You cannot attack a fully cloaked ship, without a scanner. These can be brought from the accessories & upgrade store on Earth.";
 	} elseif($target['login_id'] == $user['login_id']) {
 		$error_str = " You may not attack yourself.";
@@ -200,9 +200,9 @@ if($target > 0) {
 		$error_str = "You may not attack a clan member.";
 	//} elseif(($user[nap_id] == $target[nap_id]) && $user[nap_id] > 0) {
 	//	$error_str = "You may not attack a member of a clan you have a NAP with.";
-	} elseif(isset($sure) != 'yes' && (ereg("hs",$target_ship['config']) || $user['login_id'] == ADMIN_ID)) {
+	} elseif(isset($sure) != 'yes' && (preg_match('/hs/',$target_ship['config']) || $user['login_id'] == ADMIN_ID)) {
 		get_var('Attack','attack.php',"Are you sure you want to attack ".print_name($target)."?",'sure','yes');
-	} elseif(!isset($sure) && ereg("hs",$target_ship['config'])) {
+	} elseif(!isset($sure) && preg_match('/hs/',$target_ship['config'])) {
 		get_var('Attack','attack.php',"Are you sure you want to attack a ship when you do not know who it's owner is?",'sure','yes');
 	}else {
 
@@ -706,7 +706,7 @@ if($target > 0) {
 
 		function inc_dam($stat,$ship,$num){
 		#user battleship
-			if (eregi($stat,$ship['config'])){
+			if (preg_match('/' . $stat . '/i',$ship['config'])){
 				return $num;
 			}
 		}
@@ -921,7 +921,7 @@ if($target > 0) {
 			post_news("<b class=b1>$user[login_name]</b> destroyed <b class=b1>$target[login_name]</b>'s $target_ship[class_name].");
 
 			#Raiding of a ship
-			if(ereg("rd",$user_ship['config'])) {
+			if(preg_match('/rd/',$user_ship['config'])) {
 				$target_ship_bays = $target_ship['cargo_bays'] - ($target_ship[metal] - $target_ship[fuel] - $target_ship['elect'] - $target_ship[colon] - $target_ship[organ]- $target_ship['scrap']);
 				$dead_cols = 0;
 				if($user_ship[colon] < 20) {
@@ -1029,7 +1029,7 @@ $target_options = dbr();
 
 
 #determine if the simple, or the complex report should be sent.
-if($target_options['attack_report'] == 1 || $target_ship['size'] < 4 || ereg("fr",$target_ship['config'])){
+if($target_options['attack_report'] == 1 || $target_ship['size'] < 4 || preg_match('/fr/',$target_ship['config'])){
 	send_message($target['login_id'],addslashes($def_str.$short_str.$mess));
 } else {
 	send_message($target['login_id'],addslashes($def_str.$tech_str.$out_str3));

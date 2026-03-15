@@ -200,7 +200,7 @@ if(isset($join)) { // Join clan
 			$q_string = $q_string . "'$name','$user[login_id]','$passwd','$symbol','$sym_color')";
 			db($q_string);
 
-			$clan_id = mysql_insert_id();
+			$clan_id = mysqli_insert_id($database_link);
 			dbn("update ${db_name}_planets set clan_id = $clan_id where login_id = $user[login_id]");
 			dbn("update ${db_name}_ships set clan_id = $clan_id where login_id = $user[login_id]");
 			dbn("update ${db_name}_users set clan_id = $clan_id, clan_sym = '$symbol', clan_sym_color = '$sym_color' where login_id = $user[login_id]");
@@ -226,10 +226,10 @@ if(isset($join)) { // Join clan
 		if($member_name) {
 			$ostr .= "<form action=$filename method=POST>";
 			$ostr .= "Please choose another clan member to be the leader:<p>";
-			while (list($var, $value) = each($HTTP_GET_VARS)) {
+			foreach ($_GET as $var => $value) {
 				$ostr .= "<input type=hidden name=$var value='$value'>";
 			}
-			while (list($var, $value) = each($HTTP_POST_VARS)) {
+			foreach ($_POST as $var => $value) {
 				$ostr .= "<input type=hidden name=$var value='$value'>";
 			}
 			$ostr .= "<select name=leader_id>";

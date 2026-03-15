@@ -82,7 +82,8 @@ if(isset($delete)) { //delete single
 		}
 		$del_str = preg_replace("/\|\| $/", "", $del_str);
 		dbn("delete from ${db_name}_diary where login_id = '$user[login_id]' && (".$del_str.")");
-		$num_del = mysql_affected_rows();
+		global $database_link;
+		$num_del = mysqli_affected_rows($database_link);
 		$text .= "<b>$num_del</b> Entries(s) Deleted.<p>";
 	}
 }

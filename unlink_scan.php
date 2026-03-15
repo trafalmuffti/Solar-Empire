@@ -122,18 +122,19 @@ function add_link($star,$link_to) {
 
 $query3 = "";
 function db3($string) {
-	global $query3;
-	$query3 = mysql_db_query(DATABASE,$string) or die("Failure in db3 function: ".mysql_error());
+	global $query3, $database_link;
+	$query3 = mysqli_query($database_link, $string) or die("Failure in db3 function: ".mysqli_error($database_link));
 }
 
 function dbr3() {
 	global $query3;
-	return mysql_fetch_array($query3);
+	return mysqli_fetch_array($query3);
 }
 
 function dbo($string) {
-	$temp = mysql_db_query(DATABASE,$string) or die("Failure in dbo function: ".mysql_error());
-	return mysql_fetch_array($temp);
+	global $database_link;
+	$temp = mysqli_query($database_link, $string) or die("Failure in dbo function: ".mysqli_error($database_link));
+	return mysqli_fetch_array($temp);
 }
 
 ?>

@@ -113,7 +113,7 @@ if (isset($_REQUEST['game_selected'])) {
 
 			//validate proposed username
 			$in_game_name = trim((string)$_POST['in_game_name']);
-			if((strcmp($in_game_name,htmlspecialchars($in_game_name))) || (strlen($in_game_name) < 3) || (eregi("[^a-z0-9~!@#$%&*_+-=��������׀�� ]",$in_game_name))) {
+			if((strcmp($in_game_name,htmlspecialchars($in_game_name))) || (strlen($in_game_name) < 3) || (preg_match("/[^a-z0-9~!@#$%&*_+\-=��������׀�� ]/i",$in_game_name))) {
 				print_header("New Account - $game_info[name]");
 				echo "Invalid login name. No slashes, no spaces and minimum of three characters.";
 				echo "<p><a href=javascript:history.back()>Back to Joining Form</a>";
@@ -195,12 +195,14 @@ if (isset($_REQUEST['game_selected'])) {
 	$joined = array();
 	$unjoined = array();
 
+	global $database_link;
 	//cycle through the games that are running.
-	$games = mysql_query('SELECT `name`, `db_name`, `paused`, `game_id` FROM `se_games` WHERE `status` = \'1\' ORDER BY `name` ASC');
-	while ($game = mysql_fetch_row($games)) {
-		$inGame = mysql_query('SELECT COUNT(*) FROM `' . $game[1] .
+	$games = mysqli_query($database_link, 'SELECT `name`, `db_name`, `paused`, `game_id` FROM `se_games` WHERE `status` = \'1\' ORDER BY `name` ASC');
+	while ($game = mysqli_fetch_row($games)) {
+		$inGame = mysqli_query($database_link, 'SELECT COUNT(*) FROM `' . $game[1] .
 		 '_users` WHERE `login_id` = ' . (int)$p_user['login_id']);
-		if (mysql_result($inGame, 0) > 0) { //player already in that game
+		$inGameRow = mysqli_fetch_row($inGame);
+		if ($inGameRow[0] > 0) { //player already in that game
 			$joined[] = $game;
 		} else { //player not in that game.
 			$unjoined[] = $game;
@@ -219,9 +221,10 @@ if (isset($_REQUEST['game_selected'])) {
 			if ($game[2] == 1) {
 				?> (paused)<?php
 			} else {
-				$sd = mysql_query('SELECT `value` FROM `' . $game[1] .
+				$sd = mysqli_query($database_link, 'SELECT `value` FROM `' . $game[1] .
 				 '_db_vars` WHERE `name` = \'sudden_death\'');
-				if (mysql_result($sd, 0) == 1) {
+				$sdRow = mysqli_fetch_row($sd);
+				if ($sdRow[0] == 1) {
 					?> (sudden death)<?php
 				}
 			}
@@ -244,9 +247,10 @@ if (isset($_REQUEST['game_selected'])) {
 			if ($game[2] == 1) {
 				?> (paused)<?php
 			} else {
-				$sd = mysql_query('SELECT `value` FROM `' . $game[1] .
+				$sd = mysqli_query($database_link, 'SELECT `value` FROM `' . $game[1] .
 				 '_db_vars` WHERE `name` = \'sudden_death\'');
-				if (mysql_result($sd, 0) == 1) {
+				$sdRow = mysqli_fetch_row($sd);
+				if ($sdRow[0] == 1) {
 					?> (sudden death)<?php
 				}
 			}

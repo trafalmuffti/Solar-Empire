@@ -191,8 +191,8 @@ if (isset($special_info)) {
 		$error_str .= "<h3>Ship Listing</h3><p>Listed below is information for all ships that can be brought from the blackmarkets.</p>";
 	}
 		$ship_types_2 = $ship_types;
-		while($ship_array_1 = each($ship_types_2)) {
-			$ship_stats_1 = $ship_array_1[0];
+		foreach ($ship_types_2 as $ship_key_1 => $ship_val_1) {
+			$ship_stats_1 = $ship_key_1;
 			$ship_stats = $ship_types[$ship_stats_1];
 			if(($ship_stats['type_id'] >= 300 && $shipno==-2) || ($ship_stats['type_id'] < 300 && $shipno==-1 && $ship_stats['type_id'] != 1)){
 				$ship_stats['cost'] = number_format($ship_stats['cost']);

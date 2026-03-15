@@ -6,8 +6,8 @@ db_connect();
 //Function that will log a user into gamelisting, or the admin into location.php
 function login_to_server()
 {
-	global $p_user;
-	$login_name = mysql_escape_string($_POST['l_name']);
+	global $p_user, $database_link;
+	$login_name = mysqli_real_escape_string($database_link, $_POST['l_name']);
 
 	/********************** Admin Login *******************/
 	if($login_name == "admin"){

@@ -18,14 +18,14 @@ if(isset($self_destruct)) {
 	}
 	$math = 0;
 	$temp444 = $expl;
-	while ($var = each($temp444)) {
-		db("select login_id from ${db_name}_ships where ship_id = '$var[value]'");
+	foreach ($temp444 as $var_key => $var_val) {
+		db("select login_id from ${db_name}_ships where ship_id = '$var_val'");
 		$target_ship = dbr();
 		$math++;
 		if($target_ship[login_id] != $user[login_id]) {
 		print_page("Self Destruct","You can only self destruct one of your own ships!");
 		break;
-		} elseif($user[ship_id] == $var[value]) {
+		} elseif($user[ship_id] == $var_val) {
 		print_page("Self Destruct","You may not destroy the ship that you are commanding.");
 		break;
 		}
@@ -37,8 +37,8 @@ if(isset($self_destruct)) {
 	$ostr .= "<form name=destroy_ships action=player_info.php method=POST>";
 	$temp444 = $expl;
 	$i=0;
-	while ($var = each($temp444)) {
-		$ostr .= "<input type=hidden name=expl[$i] value='$var[value]'>";
+	foreach ($temp444 as $var_key => $var_val) {
+		$ostr .= "<input type=hidden name=expl[$i] value='$var_val'>";
 		$i++;
 	}
 	$ostr .= '<input type=hidden name=self_destruct value=1>';
@@ -47,9 +47,9 @@ if(isset($self_destruct)) {
 	print_page("Sure?",$ostr);
 	} else {
 	$temp444 = $expl;
-	while ($var = each($temp444)) {
-		dbn("update ${db_name}_ships set towed_by = 0 where towed_by = '$var[value]'");
-		dbn("delete from ${db_name}_ships where ship_id = '$var[value]'");
+	foreach ($temp444 as $var_key => $var_val) {
+		dbn("update ${db_name}_ships set towed_by = 0 where towed_by = '$var_val'");
+		dbn("delete from ${db_name}_ships where ship_id = '$var_val'");
 	}
 		post_news("<b class=b1>$user[login_name]</b> self destructed <b>$math</b> ship(s).");
 			charge_turns($math);
@@ -103,7 +103,7 @@ if(isset($history) && $history > 0){
 		$games_links = "";
 		//user only wants to list history from a certain game.
 		if(!empty($select_game)){
-			$sql_game_select = " && game_db = '$select_game' ";
+			$sql_game_select = " && game_db = '" . mysqli_real_escape_string($database_link, $select_game) . "' ";
 			$games_links .= "<br><a href=$PHP_SELF?history=$history&select_game=>All Games</a>";
 		} else {
 			$select_game = "";
@@ -118,7 +118,7 @@ if(isset($history) && $history > 0){
 			$is_full = 0;
 		}
 
-		db("select ".$to_select." from user_history where login_id = '$history' $sql_game_select order by $sql_sort LIMIT $action_show");
+		db("select ".$to_select." from user_history where login_id = " . (int)$history . " $sql_game_select order by $sql_sort LIMIT " . (int)$action_show);
 
 		if($user['login_id'] == ADMIN_ID || ($user['login_id'] == OWNER_ID && OWNER_ID != 0)){
 			//get all the games the user has been in.

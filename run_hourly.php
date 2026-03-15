@@ -5,24 +5,24 @@ require_once('inc/maint.inc.php');
 $startArr = explode(' ', microtime());
 $startTime = (double)$startArr[0] + (double)$startArr[1];
 
-$games = mysql_query("SELECT db_name FROM se_games WHERE status >= 1 && status != 'paused'");
+$games = mysqli_query($database_link, "SELECT db_name FROM se_games WHERE status >= 1 && status != 'paused'");
 
-while (list($game) = mysql_fetch_row($games)) {
+while (list($game) = mysqli_fetch_row($games)) {
     print "- Game $game -\n";
 
 
 	/* Remove clans that have no members */
-	mysql_query("DELETE FROM `{$game}_clans` WHERE `members` = 0");
-	$clansRemoved = mysql_affected_rows();
+	mysqli_query($database_link, "DELETE FROM `{$game}_clans` WHERE `members` = 0");
+	$clansRemoved = mysqli_affected_rows($database_link);
 	if ($clansRemoved > 0) {
 		print "Removed $clansRemoved empty clan(s)\n";
 	}
 
 
 	/* Set missile launch pads 1hr nearer completion */
-	mysql_query("UPDATE `{$game}_planets` SET `launch_pad` = `launch_pad` - 1 " .
+	mysqli_query($database_link, "UPDATE `{$game}_planets` SET `launch_pad` = `launch_pad` - 1 " .
 	 "WHERE `launch_pad` > 1");
-	$launchPads = mysql_affected_rows();
+	$launchPads = mysqli_affected_rows($database_link);
 	if ($launchPads > 0) {
 		print "Updated $launchPads missile launch pad(s)\n";;
 	}
@@ -31,9 +31,10 @@ while (list($game) = mysql_fetch_row($games)) {
 	$safeTurns = (int)getVar($game, 'turns_safe');
 	$scatter = (int)getVar($game, 'keep_sol_clear');
 
-	$starQuery = mysql_query("SELECT `num_stars` FROM `se_games` WHERE " .
+	$starQuery = mysqli_query($database_link, "SELECT `num_stars` FROM `se_games` WHERE " .
 	 "`db_name` = '$game'");
-	$systemNo = mysql_result($starQuery, 0);
+	$_starRow = mysqli_fetch_row($starQuery);
+	$systemNo = $_starRow[0];
 
 	if ($scatter == 1) {
 		/**
@@ -54,19 +55,19 @@ while (list($game) = mysql_fetch_row($games)) {
 
 		$scatterWarn = array();
 
-		$warn = mysql_query('SELECT `s`.`login_id`, `s`.`login_name` FROM ' .
+		$warn = mysqli_query($database_link, 'SELECT `s`.`login_id`, `s`.`login_name` FROM ' .
 		 "`{$game}_ships` AS `s`, `{$game}_users` AS `u` WHERE `s`.`location` " .
 		 "= 1 && `s`.`login_id` > 3 && `u`.`turns_run` > $safeTurns && " .
 		 "`u`.`login_id` = `s`.`login_id` && `s`.`ship_id` != 1 GROUP BY " .
 		 "`u`.`login_id`");
 
-		while (list($id, $name) = mysql_fetch_row($warn)) {
-			mysql_query("INSERT INTO `{$game}_messages` (`timestamp`, " .
+		while (list($id, $name) = mysqli_fetch_row($warn)) {
+			mysqli_query($database_link, "INSERT INTO `{$game}_messages` (`timestamp`, " .
 			 "`sender_name`, `sender_id`, `login_id`, `text`) VALUES (" .
 			 time() . ", '" . addslashes($name) . "', $id, $id, '" .
 			 addslashes(sprintf($warning, $id, $name)) . "')");
 
-			mysql_query("UPDATE `{$game}_users` SET `second_scatter` = " .
+			mysqli_query($database_link, "UPDATE `{$game}_users` SET `second_scatter` = " .
 			 "`second_scatter` + 1 WHERE `login_id` = $id");
 
 			$scatterWarn[] = $id;
@@ -75,7 +76,7 @@ while (list($game) = mysql_fetch_row($games)) {
 
 		$scattered = array();
 
-		$toScatter = mysql_query("SELECT `s`.`login_name`, `s`.`login_id`, " .
+		$toScatter = mysqli_query($database_link, "SELECT `s`.`login_name`, `s`.`login_id`, " .
 		 "`s`.`ship_name`, `s`.`ship_id`, `u`.`ship_id` AS `command` FROM " .
 		 "`{$game}_ships` AS `s` LEFT JOIN `{$game}_users` AS `u` ON " .
 		 "`u`.`login_id` = `s`.`login_id` WHERE `s`.`location` = 1 && " .
@@ -83,22 +84,22 @@ while (list($game) = mysql_fetch_row($games)) {
 		 "`s`.`ship_id` != 1 && `u`.`second_scatter` = 2");
 
 		while (list($ownerName, $ownerId, $shipName, $shipId, $inCommand) =
-		       mysql_fetch_row($toScatter)) {
+		       mysqli_fetch_row($toScatter)) {
 			$goto = mt_rand(0, $systemNo - 1);
 
-			mysql_query("INSERT INTO `{$game}_messages` (`timestamp`, " .
+			mysqli_query($database_link, "INSERT INTO `{$game}_messages` (`timestamp`, " .
 			 "`sender_name`, `sender_id`, `login_id`, `text`) VALUES (" . time() .
 			 ", '" . addslashes($ownerName) . "', $ownerId, $ownerId, '" .
 			 addslashes(sprintf($action, $shipName, $goto)) . "')");
 
-			mysql_query("UPDATE `{$game}_ships` SET `location` = $goto, " .
+			mysqli_query($database_link, "UPDATE `{$game}_ships` SET `location` = $goto, " .
 			 "`towed_by` = 0, `mine_mode` = 0 WHERE `ship_id` = $shipId");
-			mysql_query("UPDATE `{$game}_users` SET `second_scatter` = 0 WHERE " .
+			mysqli_query($database_link, "UPDATE `{$game}_users` SET `second_scatter` = 0 WHERE " .
 			 "`login_id` = $ownerId");
 
 			/* If in command, set user[location] to the new location */
 			if($shipId == $inCommand){
-				mysql_query("UPDATE `{$game}_users` SET `location` = $goto WHERE " .
+				mysqli_query($database_link, "UPDATE `{$game}_users` SET `location` = $goto WHERE " .
 				 "`login_id` = $ownerId");
 			}
 
@@ -112,7 +113,7 @@ while (list($game) = mysql_fetch_row($games)) {
 
 		/* Update the users that do not have ships in sol: scatter code is set to 0 */
 		if (!empty($scatterWarn)) {
-			mysql_query("UPDATE `{$game}_users` SET `second_scatter` = 0 WHERE " .
+			mysqli_query($database_link, "UPDATE `{$game}_users` SET `second_scatter` = 0 WHERE " .
 			 "`login_id` != " . implode(' && `login_id` != ', $scatterWarn));
 
 			print "Warned " . count($scatterWarn) . " players about being scattered:\n\t" .
@@ -122,25 +123,25 @@ while (list($game) = mysql_fetch_row($games)) {
 
 	/* Shield generation */
 	$hourlyShields = getVar($game, 'hourly_shields');
-	mysql_query("UPDATE `{$game}_ships` SET `shields` = `shields` + " .
+	mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = `shields` + " .
 	 $hourlyShields . " WHERE `config` REGEXP 'fr'");
-	mysql_query("UPDATE `{$game}_ships` SET `shields` = `shields` + " .
+	mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = `shields` + " .
 	 ($hourlyShields / 2) . " WHERE `config` REGEXP 'bs'");
-	mysql_query("UPDATE `{$game}_ships` SET `shields` = `shields` + " .
+	mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = `shields` + " .
 	 ($hourlyShields * 1.5) . " WHERE `config` REGEXP 'sv'");
-	mysql_query("UPDATE `{$game}_ships` SET `shields` = `shields` + " .
+	mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = `shields` + " .
 	 ($hourlyShields * 2) . " WHERE config REGEXP 'sw'");
-	mysql_query("UPDATE `{$game}_ships` SET `shields` = `shields` + " .
+	mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = `shields` + " .
 	 ($hourlyShields  / 4) . " WHERE config REGEXP 'sh'");
 
-	mysql_query("UPDATE `{$game}_ships` SET `shields` = `shields` + " .
+	mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = `shields` + " .
 	 $hourlyShields);
 
-    mysql_query("UPDATE `{$game}_planets` SET `shield_charge` = `shield_charge` + " .
+    mysqli_query($database_link, "UPDATE `{$game}_planets` SET `shield_charge` = `shield_charge` + " .
      "$hourlyShields * `shield_gen` WHERE `shield_gen` > 0");
-    mysql_query("UPDATE `{$game}_ships` SET `shields` = `max_shields` WHERE " .
+    mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = `max_shields` WHERE " .
      "`shields` > `max_shields`");
-	mysql_query("UPDATE `{$game}_planets` SET `shield_charge` = `shield_gen` * 1000 " .
+	mysqli_query($database_link, "UPDATE `{$game}_planets` SET `shield_charge` = `shield_gen` * 1000 " .
 	 "WHERE `shield_charge` > `shield_gen` * 1000");
 
 
@@ -148,16 +149,16 @@ while (list($game) = mysql_fetch_row($games)) {
 	$randomEvents = (int)getVar($game, 'random_events');
 	if($randomEvents >= 2){
 		/* Remove shields of ships in systems with random_event 2 or 12 * /
-		$removeShields = mysql_query("SELECT `star_id` FROM `{$game}_stars` WHERE " .
+		$removeShields = mysqli_query($database_link, "SELECT `star_id` FROM `{$game}_stars` WHERE " .
 		 "`event_random` = 2 || `event_random` = 12");
-		while(list($id) = mysql_fetch_row($removeShields)) {
-			mysql_query("UPDATE `{$game}_ships` SET `shields` = 0 WHERE " .
+		while(list($id) = mysqli_fetch_row($removeShields)) {
+			mysqli_query($database_link, "UPDATE `{$game}_ships` SET `shields` = 0 WHERE " .
 			 "`location` = $id && `login_id` != 1");
 		}
 
 
 		/* Damage/destroy ships in nebulae * /
-		$nebShips = mysql_query("SELECT `s`.`fighters`, `s`.`ship_id`, `s`.`login_id`, " .
+		$nebShips = mysqli_query($database_link, "SELECT `s`.`fighters`, `s`.`ship_id`, `s`.`login_id`, " .
 		 "`s`.`ship_name`, `s`.`location`, `s`.`login_name`, `s`.`class_name` " .
 		 "FROM `{$game}_ships` AS `s` LEFT JOIN `{$game}_users` AS `u` ON " .
 		 "`s`.`login_id` = `u`.`login_id` LEFT JOIN `{$game}_stars` AS `t` ".
@@ -168,56 +169,57 @@ while (list($game) = mysql_fetch_row($games)) {
 		 "damage to your <strong>%s</strong> (%s).%s</p>';
 
 		while (list($figs, $shipId, $ownerId, $shipName, $location, $ownerName,
-		       $className) = mysql_fetch_row($nebShips)) {
+		       $className) = mysqli_fetch_row($nebShips)) {
 			$figLoss = mt_rand(0, 9) + 1;
 			if ($figLoss > $figs) {
-				mysql_query("DELETE FROM `{$game}_ships` WHERE `ship_id` = $shipId");
+				mysqli_query($database_link, "DELETE FROM `{$game}_ships` WHERE `ship_id` = $shipId");
 
-				$transferTo = mysql_query("SELECT `ship_id`, `location`, `ship_name` " .
+				$transferTo = mysqli_query($database_link, "SELECT `ship_id`, `location`, `ship_name` " .
 				 "FROM `{$game}_ships` WHERE `login_id` = $ownerId");
 
-				if (mysql_num_rows($transferTo) > 0) {
-					list($toId, $toSys, $toName) = mysql_fetch_row($transferTo);
+				if (mysqli_num_rows($transferTo) > 0) {
+					list($toId, $toSys, $toName) = mysqli_fetch_row($transferTo);
 
-					mysql_query("UPDATE `{$game}_users` SET `ship_id` = $toId, " .
+					mysqli_query($database_link, "UPDATE `{$game}_users` SET `ship_id` = $toId, " .
 					 "`location` = $toSys WHERE `login_id` = $ownerId");
 
-					mysql_query("INSERT INTO `{$game}_messages` (`timestamp`, " .
+					mysqli_query($database_link, "INSERT INTO `{$game}_messages` (`timestamp`, " .
 					 "`sender_name`, `sender_id`, `login_id`, `text`) VALUES (" .
 					 time() . ", 'Nebulae', $ownerId, $ownerId, '" .
 					 addslashes(sprintf($damageMsg, $location, $figLoss, $shipName,
 					 $className, "Command was transfered to <strong>$toName</strong>, " .
 					 "your ship was destroyed.")) . "')");
 
-					mysql_query("INSERT INTO `{$game}_news` (`timestamp`, `headline`, " .
+					mysqli_query($database_link, "INSERT INTO `{$game}_news` (`timestamp`, `headline`, " .
 					 "`login_id`) values (" . time() . ", '<strong>$ownerName</strong> " .
 					 "lost a <em>$className</em> to a nebulae.', $ownerId)");
 				} else {
 					$randStar = $location - 1;
 
-					mysql_query("INSERT INTO `{$game}_messages` (`timestamp`, " .
+					mysqli_query($database_link, "INSERT INTO `{$game}_messages` (`timestamp`, " .
 					 "`sender_name`, `sender_id`, `login_id`, `text`) VALUES (" .
 					 time() . ", 'Nebulae', $ownerId, $ownerId, '" .
 					 addslashes(sprintf($damageMsg, $location, $figLoss, $shipName,
 					 $className, "You ejected in an escape pod.")) . "')");
 
-					mysql_query("INSERT INTO `{$game}_ships` (`ship_name`, " .
+					mysqli_query($database_link, "INSERT INTO `{$game}_ships` (`ship_name`, " .
 					 "`login_id`, `login_name`, `shipclass`, `class_name`, " .
 					 "`location`, `point_value`) VALUES ('Escape Pod', $ownerId, " .
 					 "'$ownerName', 2, 'Escape Pod', $randStar, 5)");
 
-					$theId = mysql_query("SELECT `ship_id` FROM `{$game}_ships` " .
+					$theId = mysqli_query($database_link, "SELECT `ship_id` FROM `{$game}_ships` " .
 					 "WHERE `login_id` = $ownerId");
+					$_theIdRow = mysqli_fetch_row($theId);
 
-					mysql_query("UPDATE `{$game}_users` SET `ship_id` = " .
-					 mysql_result($theId, 0) . ", `location` = $randStar " .
+					mysqli_query($database_link, "UPDATE `{$game}_users` SET `ship_id` = " .
+					 $_theIdRow[0] . ", `location` = $randStar " .
 					 "WHERE `login_id` = $ownerId");
 				}
 			} else {
-				mysql_query("UPDATE `{$game}_ships` SET `fighters` = " .
+				mysqli_query($database_link, "UPDATE `{$game}_ships` SET `fighters` = " .
 				 "`fighters` - $figLoss WHERE `ship_id` = $shipId");
 
-				mysql_query("INSERT INTO `{$game}_messages` (`timestamp`, " .
+				mysqli_query($database_link, "INSERT INTO `{$game}_messages` (`timestamp`, " .
 				 "`sender_name`, `sender_id`, `login_id`, `text`) VALUES (" .
 				 time() . ", 'Nebulae', $ownerId, $ownerId, '" .
 				 addslashes(sprintf($damageMsg, $location, $figLoss, $shipName,
@@ -233,11 +235,11 @@ while (list($game) = mysql_fetch_row($games)) {
 	//Mining Metal
 	print 'Mining metal... ';
 	
-	$ships = mysql_query("select s.ship_id, s.location, s.mine_rate_metal as mine_rate, s.cargo_bays,s.metal,s.fuel,s.elect,s.organ,s.colon,star.metal AS star_metal from {$game}_stars star, {$game}_ships s, {$game}_users u where s.mine_mode = 1 && u.login_id = s.login_id && star.star_id = s.location && star.metal > 0 && (s.cargo_bays - s.metal - s.fuel - s.elect - s.organ - s.colon) > 0 && mine_rate_metal > 0 group by s.ship_id");
+	$ships = mysqli_query($database_link, "select s.ship_id, s.location, s.mine_rate_metal as mine_rate, s.cargo_bays,s.metal,s.fuel,s.elect,s.organ,s.colon,star.metal AS star_metal from {$game}_stars star, {$game}_ships s, {$game}_users u where s.mine_mode = 1 && u.login_id = s.login_id && star.star_id = s.location && star.metal > 0 && (s.cargo_bays - s.metal - s.fuel - s.elect - s.organ - s.colon) > 0 && mine_rate_metal > 0 group by s.ship_id");
 
 	$count = 0;
 
-	while ($ship = mysql_fetch_assoc($ships)) {
+	while ($ship = mysqli_fetch_assoc($ships)) {
 		var_dump($ship);
 		switch (mt_rand(0, 3)) {
 			case 0:
@@ -260,19 +262,19 @@ while (list($game) = mysql_fetch_row($games)) {
 			$mins_mined = $space;
 		}
 
-		mysql_query("update {$game}_ships set metal = metal + $mins_mined where ship_id = " . $ship['ship_id']);
-		mysql_query("update {$game}_stars set metal = metal - $mins_mined where star_id = " . $ship['location']);
+		mysqli_query($database_link, "update {$game}_ships set metal = metal + $mins_mined where ship_id = " . $ship['ship_id']);
+		mysqli_query($database_link, "update {$game}_stars set metal = metal - $mins_mined where star_id = " . $ship['location']);
 		++$count;
 	}
 	print "done\n";
 
 	//Mining Fuel
 	print 'Mining fuel... ';
-	$ships = mysql_query("select s.ship_id,s.location,s.mine_rate_fuel as mine_rate,s.cargo_bays,s.metal,s.fuel,s.elect,s.organ,s.colon,star.fuel AS star_fuel from {$game}_stars star, {$game}_ships s, {$game}_users u where s.mine_mode = 2 && u.login_id = s.login_id && star.star_id = s.location && star.fuel > 0 && (s.cargo_bays - s.metal - s.fuel - s.elect - s.organ - s.colon) > 0 && mine_rate_fuel > 0 group by s.ship_id");
+	$ships = mysqli_query($database_link, "select s.ship_id,s.location,s.mine_rate_fuel as mine_rate,s.cargo_bays,s.metal,s.fuel,s.elect,s.organ,s.colon,star.fuel AS star_fuel from {$game}_stars star, {$game}_ships s, {$game}_users u where s.mine_mode = 2 && u.login_id = s.login_id && star.star_id = s.location && star.fuel > 0 && (s.cargo_bays - s.metal - s.fuel - s.elect - s.organ - s.colon) > 0 && mine_rate_fuel > 0 group by s.ship_id");
 
 	$count = 0;
 
-	while ($ship = mysql_fetch_assoc($ships)) {
+	while ($ship = mysqli_fetch_assoc($ships)) {
 		switch (mt_rand(0, 3)) {
 			case 0:
 				$mins_mined = $ship['mine_rate'] + 1;
@@ -294,40 +296,40 @@ while (list($game) = mysql_fetch_row($games)) {
 			$mins_mined = $space;
 		}
 
-		mysql_query("update {$game}_ships set fuel = fuel + $mins_mined where ship_id = " . $ship['ship_id']);
-		mysql_query("update {$game}_stars set fuel = fuel - $mins_mined where star_id = " . $ship['location']);
+		mysqli_query($database_link, "update {$game}_ships set fuel = fuel + $mins_mined where ship_id = " . $ship['ship_id']);
+		mysqli_query($database_link, "update {$game}_stars set fuel = fuel - $mins_mined where star_id = " . $ship['location']);
 		++$count;
 	}
 	print "done\n";
 
 
 
-	mysql_query("update {$game}_stars set fuel = 0 where fuel < 0");
-	mysql_query("update {$game}_stars set metal = 0 where metal < 0");
+	mysqli_query($database_link, "update {$game}_stars set fuel = 0 where fuel < 0");
+	mysqli_query($database_link, "update {$game}_stars set metal = 0 where metal < 0");
 
-	$hourlyTurns1 = mysql_query("SELECT value from {$game}_db_vars WHERE name = 'hourly_turns'");
-	$hourlyTurns2 = mysql_fetch_row($hourlyTurns1);
+	$hourlyTurns1 = mysqli_query($database_link, "SELECT value from {$game}_db_vars WHERE name = 'hourly_turns'");
+	$hourlyTurns2 = mysqli_fetch_row($hourlyTurns1);
 	$hourlyTurns = $hourlyTurns2[0];
 	print "Increasing turns by $hourlyTurns... ";
-	mysql_query("UPDATE {$game}_users SET turns = turns + $hourlyTurns");
+	mysqli_query($database_link, "UPDATE {$game}_users SET turns = turns + $hourlyTurns");
 	print "done\n";
 
 	
-	$maxTurns1 = mysql_query("SELECT value from {$game}_db_vars WHERE name = 'max_turns'");
-	$maxTurns2 = mysql_fetch_row($maxTurns1);
+	$maxTurns1 = mysqli_query($database_link, "SELECT value from {$game}_db_vars WHERE name = 'max_turns'");
+	$maxTurns2 = mysqli_fetch_row($maxTurns1);
 	$maxTurns = $maxTurns2[0];
 	print "Checking max turns doesnt exceed $maxTurns... ";
-	mysql_query("update {$game}_users SET turns = $maxTurns WHERE turns > $maxTurns");
+	mysqli_query($database_link, "update {$game}_users SET turns = $maxTurns WHERE turns > $maxTurns");
 	print "done\n";
 
 	#bilkos auction house:
 	print "- Bilkos Auction House -\n";
 	print "Deleting unsold items... ";
-	mysql_query("delete from {$game}_bilkos where timestamp <= " . (time() - 172800) . " && bidder_id = 0 && active=1");
+	mysqli_query($database_link, "delete from {$game}_bilkos where timestamp <= " . (time() - 172800) . " && bidder_id = 0 && active=1");
 	print "done\n";
 	print "Checking if bombs are auctionable... ";
-	$bombsOn1 = mysql_query("SELECT value from {$game}_db_vars WHERE name = 'bomb_level_auction'");
-	$bombsOn2 = mysql_fetch_row($bombsOn1);
+	$bombsOn1 = mysqli_query($database_link, "SELECT value from {$game}_db_vars WHERE name = 'bomb_level_auction'");
+	$bombsOn2 = mysqli_fetch_row($bombsOn1);
 	$bombsOn = $bombsOn2[0];
 	if ($bombsOn == 1){
 		print "Yes\n";
@@ -337,10 +339,10 @@ while (list($game) = mysql_fetch_row($games)) {
 		print "Error\n";
 	}
 	print "Giving Sold Items... ";
-	$db = mysql_query("select bidder_id,item_name,item_id from {$game}_bilkos where timestamp <= ".(time()-86400) ." && active = 1 && bidder_id > 0");
-	while($lots = mysql_fetch_assoc($db)){
-		mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'Bilkos','$lots[bidder_id]','$lots[bidder_id]','You have successfully won lot #<b>$lots[item_id]</b> (<b class=b1>$lots[item_name]</b>). <p>You should come to the Auction House in <b class=b1>Sol</b> to collect your goods.')");
-		mysql_query("update {$game}_bilkos set active=0 where item_id = '$lots[item_id]'");
+	$db = mysqli_query($database_link, "select bidder_id,item_name,item_id from {$game}_bilkos where timestamp <= ".(time()-86400) ." && active = 1 && bidder_id > 0");
+	while($lots = mysqli_fetch_assoc($db)){
+		mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'Bilkos','$lots[bidder_id]','$lots[bidder_id]','You have successfully won lot #<b>$lots[item_id]</b> (<b class=b1>$lots[item_name]</b>). <p>You should come to the Auction House in <b class=b1>Sol</b> to collect your goods.')");
+		mysqli_query($database_link, "update {$game}_bilkos set active=0 where item_id = '$lots[item_id]'");
 	}
 	print "done\n";
 
@@ -392,8 +394,8 @@ if (mt_rand(0, 3)) {
 
 		#Put stuff into DB
 		$i_type = 1;
-		$db = mysql_query("select type_id,name,cost,max_shields,fighters,max_fighters,upgrades,config,descr from {$game}_ship_types where type_id = $go_id");
-		$ships = mysql_fetch_assoc($db);
+		$db = mysqli_query($database_link, "select type_id,name,cost,max_shields,fighters,max_fighters,upgrades,config,descr from {$game}_ship_types where type_id = $go_id");
+		$ships = mysqli_fetch_assoc($db);
 		$i_code = "ship" . $ships['type_id'];
 		$i_name = $ships['name'];
 		$i_price = $ships['cost'];
@@ -447,7 +449,7 @@ if (mt_rand(0, 3)) {
 		}
 	}
 
-	mysql_query("insert into {$game}_bilkos (timestamp,item_type,item_code,item_name,going_price,descr,active) values(".time().",'$i_type','$i_code','$i_name','$i_price','$i_descr',1)");
+	mysqli_query($database_link, "insert into {$game}_bilkos (timestamp,item_type,item_code,item_name,going_price,descr,active) values(".time().",'$i_type','$i_code','$i_name','$i_price','$i_descr',1)");
 }
 
 
@@ -462,8 +464,8 @@ if($r_e->{value} > 0){	#ensure the random events var is set, otherwise could get
 		$temp = (1000 / ($r_e->{value} * $systemNo->{num_stars})) + 4;
 		$temp2 = int(rand($temp));
 		if($temp2 == 0) {
-			mysql_query("update {$game}_stars set event_random = 0 where star_id = $star_var->{star_id}");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'The rich metal deposits in <b class=b1>system $star_var->{star_id}</b> have been exhausted. Mining rates in that system have returned to normal.','-10')");
+			mysqli_query($database_link, "update {$game}_stars set event_random = 0 where star_id = $star_var->{star_id}");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'The rich metal deposits in <b class=b1>system $star_var->{star_id}</b> have been exhausted. Mining rates in that system have returned to normal.','-10')");
 			print "Mining Rush Added.\n";
 		}
 	}
@@ -476,8 +478,8 @@ if($r_e->{value} > 0){	#ensure the random events var is set, otherwise could get
 		$temp = (1800 / ($r_e->{value} * $systemNo->{num_stars})) + 4;
 		$temp2 = int(rand($temp));
 		if($temp2 == 0) {
-			mysql_query("update {$game}_stars set event_random = 0 where star_id = $star_var->{star_id}");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'The Solar Activity in the <b class=b1>$star_var->{star_name}</b> system (#<b>$star_var->{star_id}</b>), has gone back to more normal levels, meaning the Solar Storm has abated.','-10')");
+			mysqli_query($database_link, "update {$game}_stars set event_random = 0 where star_id = $star_var->{star_id}");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'The Solar Activity in the <b class=b1>$star_var->{star_name}</b> system (#<b>$star_var->{star_id}</b>), has gone back to more normal levels, meaning the Solar Storm has abated.','-10')");
 			print "Solar Storm Removed.\n";
 		}
 	}
@@ -494,8 +496,8 @@ if ($r_e->{value} > 1) {
 		$db->execute();
 		$is_it = $db->fetchrow_hashref();
 		if ($is_it->{event_random} == 0) {
-			mysql_query("update {$game}_stars set event_random = 12 where star_id = '$to_go'");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'Due to increased Solar Activity in the <b class=b1>$is_it->{star_name}</b> system (#<b>$to_go</b>), a Solar Storm has been created.','-10')");
+			mysqli_query($database_link, "update {$game}_stars set event_random = 12 where star_id = '$to_go'");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'Due to increased Solar Activity in the <b class=b1>$is_it->{star_name}</b> system (#<b>$to_go</b>), a Solar Storm has been created.','-10')");
 			print "Solar Storm added.\n";
 		}
 	}
@@ -515,13 +517,13 @@ if($politics == 1) {
 		$db->execute();
 		$pol_mil = $db->fetchrow_hashref();
 		if ($pol_mil->{login_id} != $mil_min->{login_id}) {
-			mysql_query("update {$game}_users set politics = 3 where login_id = '$mil_min->{login_id}'");
-			mysql_query("update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '3'");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
-			mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>Military Senator</b>.')");
+			mysqli_query($database_link, "update {$game}_users set politics = 3 where login_id = '$mil_min->{login_id}'");
+			mysqli_query($database_link, "update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '3'");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
+			mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>Military Senator</b>.')");
 			if ($pol_min) {
-				mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Military Senator</b>.')");
-				mysql_query("update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
+				mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Military Senator</b>.')");
+				mysqli_query($database_link, "update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
 			}
 		}
 	}
@@ -535,13 +537,13 @@ if($politics == 1) {
 		$db->execute();
 		$pol_mil = $db->fetchrow_hashref();
 		if ($pol_mil->{login_id} != $mil_min->{owner_id}) {
-			mysql_query("update {$game}_users set politics = 4 where login_id = '$mil_min->{owner_id}'");
-			mysql_query("update {$game}_politics set login_name = '$mil_min->{owner_name}', timestamp = ".time().", login_id = '$mil_min->{owner_id}' where position_id = '4'");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{owner_name}</b> is now a <b class=b1>Senator</b>','2')");
-			mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{owner_name}','$mil_min->{owner_id}','$mil_min->{owner_id}','You are the new <b class=b1>Defense Senator</b>.')");
+			mysqli_query($database_link, "update {$game}_users set politics = 4 where login_id = '$mil_min->{owner_id}'");
+			mysqli_query($database_link, "update {$game}_politics set login_name = '$mil_min->{owner_name}', timestamp = ".time().", login_id = '$mil_min->{owner_id}' where position_id = '4'");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{owner_name}</b> is now a <b class=b1>Senator</b>','2')");
+			mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{owner_name}','$mil_min->{owner_id}','$mil_min->{owner_id}','You are the new <b class=b1>Defense Senator</b>.')");
 			if ($pol_min) {
-				mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Defense Senator</b>.')");
-				mysql_query("update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
+				mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Defense Senator</b>.')");
+				mysqli_query($database_link, "update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
 			}
 		}
 	}
@@ -555,13 +557,13 @@ if($politics == 1) {
 		$db->execute();
 		$pol_mil = $db->fetchrow_hashref();
 		if ($pol_mil->{login_id} != $mil_min->{owner_id}) {
-			mysql_query("update {$game}_users set politics = 2 where login_id = '$mil_min->{owner_id}'");
-			mysql_query("update {$game}_politics set login_name = '$mil_min->{owner_name}', timestamp = ".time().", login_id = '$mil_min->{owner_id}' where position_id = '2'");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{owner_name}</b> is now a <b class=b1>Senator</b>','2')");
-			mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{owner_name}','$mil_min->{owner_id}','$mil_min->{owner_id}','You are the new <b class=b1>Industry Senator</b>.')");
+			mysqli_query($database_link, "update {$game}_users set politics = 2 where login_id = '$mil_min->{owner_id}'");
+			mysqli_query($database_link, "update {$game}_politics set login_name = '$mil_min->{owner_name}', timestamp = ".time().", login_id = '$mil_min->{owner_id}' where position_id = '2'");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{owner_name}</b> is now a <b class=b1>Senator</b>','2')");
+			mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{owner_name}','$mil_min->{owner_id}','$mil_min->{owner_id}','You are the new <b class=b1>Industry Senator</b>.')");
 			if ($pol_min) {
-				mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Industry Senator</b>.')");
-				mysql_query("update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
+				mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Industry Senator</b>.')");
+				mysqli_query($database_link, "update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
 			}
 		}
 	}
@@ -575,13 +577,13 @@ if($politics == 1) {
 		$db->execute();
 		$pol_mil = $db->fetchrow_hashref();
 		if ($pol_mil->{login_id} != $mil_min->{login_id}) {
-			mysql_query("update {$game}_users set politics = 5 where login_id = '$mil_min->{login_id}'");
-			mysql_query("update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '5'");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
-			mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>Trade Senator</b>.')");
+			mysqli_query($database_link, "update {$game}_users set politics = 5 where login_id = '$mil_min->{login_id}'");
+			mysqli_query($database_link, "update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '5'");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
+			mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>Trade Senator</b>.')");
 			if ($pol_min) {
-				mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Trade Senator</b>.')");
-				mysql_query("update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
+				mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>Trade Senator</b>.')");
+				mysqli_query($database_link, "update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
 			}
 		}
 	}
@@ -595,13 +597,13 @@ if($politics == 1) {
 		$db->execute();
 		$pol_mil = $db->fetchrow_hashref();
 		if ($pol_mil->{login_id} != $mil_min->{login_id}) {
-			mysql_query("update {$game}_users set politics = 6 where login_id = '$mil_min->{login_id}'");
-			mysql_query("update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '6'");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
-			mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>War Senator</b>.')");
+			mysqli_query($database_link, "update {$game}_users set politics = 6 where login_id = '$mil_min->{login_id}'");
+			mysqli_query($database_link, "update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '6'");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
+			mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>War Senator</b>.')");
 			if ($pol_min) {
-				mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>War Senator</b>.')");
-				mysql_query("update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
+				mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>War Senator</b>.')");
+				mysqli_query($database_link, "update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
 			}
 		}
 	}
@@ -615,13 +617,13 @@ if($politics == 1) {
 		$db->execute();
 		$pol_mil = $db->fetchrow_hashref();
 		if ($pol_mil->{login_id} != $mil_min->{login_id}) {
-			mysql_query("update {$game}_users set politics = 6 where login_id = '$mil_min->{login_id}'");
-			mysql_query("update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '6'");
-			mysql_query("insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
-			mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>War Senator</b>.')");
+			mysqli_query($database_link, "update {$game}_users set politics = 6 where login_id = '$mil_min->{login_id}'");
+			mysqli_query($database_link, "update {$game}_politics set login_name = '$mil_min->{login_name}', timestamp = ".time().", login_id = '$mil_min->{login_id}' where position_id = '6'");
+			mysqli_query($database_link, "insert into {$game}_news (timestamp, headline, login_id) values (".time().",'A new Senator has been declared. <b class=b1>$mil_min->{login_name}</b> is now a <b class=b1>Senator</b>','2')");
+			mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$mil_min->{login_name}','$mil_min->{login_id}','$mil_min->{login_id}','You are the new <b class=b1>War Senator</b>.')");
 			if ($pol_min) {
-				mysql_query("insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>War Senator</b>.')");
-				mysql_query("update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
+				mysqli_query($database_link, "insert into {$game}_messages (timestamp,sender_name,sender_id, login_id, text) values(".time().",'$pol_min->{login_name}','$pol_min->{login_id}','$pol_min->{login_id}','You are no longer the <b class=b1>War Senator</b>.')");
+				mysqli_query($database_link, "update {$game}_users set politics = 0 where login_id = '$pol_min->{login_id}'");
 			}
 		}
 	}
@@ -631,10 +633,10 @@ if($politics == 1) {
 */
 	print "Hourly maintenance for $game is... ";
 	/* Maintenance for game is complete */
-	mysql_query("INSERT INTO {$game}_news (timestamp, headline, login_id) values (" . time() . ",'Hourly Maintenance Run','1')");
+	mysqli_query($database_link, "INSERT INTO {$game}_news (timestamp, headline, login_id) values (" . time() . ",'Hourly Maintenance Run','1')");
 	print "complete!\n";
 	print "------------\n\n";
 }
 
 
-mysql_close();
+mysqli_close($database_link);

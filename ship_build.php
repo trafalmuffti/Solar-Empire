@@ -63,12 +63,12 @@ if($user['ship_id'] == NULL && $user['game_login_count'] == 0) {
 	// echo $q_string;
 	dbn($q_string);
 
-	$new_ship_id = mysql_insert_id();
+	$new_ship_id = mysqli_insert_id($database_link);
 
 	dbn("update ${db_name}_users set ship_id = '$new_ship_id', game_login_count = game_login_count + 1 where login_id = '$user[login_id]'");
 	$user['ship_id'] = userShip($new_ship_id);
 
-	if(ereg("oo",$ship_stats['config'])) {
+	if(preg_match('/oo/', $ship_stats['config'])) {
 		if($user['one_brob'] > 0){
 			dbn("update ${db_name}_users set one_brob = one_brob + one_brob where login_id = '$user[login_id]'");
 		} else {
@@ -135,7 +135,7 @@ if(isset($mass)) {
 
 		#puts the user into the newest ship, but only if they are in a EP, or ship destroyed.
 		if($user_ship['shipclass'] < 3) {
-			$new_ship_id = mysql_insert_id();
+			$new_ship_id = mysqli_insert_id($database_link);
 			dbn("update ${db_name}_users set ship_id = '$new_ship_id' where login_id = '$user[login_id]'");
 			$user['ship_id'] = $new_ship_id;
 			$user_ship = userShip($new_ship_id);
@@ -170,7 +170,7 @@ if($user['one_brob'] > 0 && !isset($duplicate) && !isset($mass)) {
 
 if ($numships >= $max_ships) {
 	$error_str = "You already own <b>$numships</b> ship(s).	The admin has set the max number of ships players may have. The limit is <b>$max_ships</b>.";
-}elseif($got_a_brob == 1 && eregi("oo",$ship_stats['config'])) {
+}elseif($got_a_brob == 1 && preg_match('/oo/i', $ship_stats['config'])) {
 	$error_str .= "You are already the proud owner of a flagship.<br>Due to galactic conventions, to keep the universe fairly safe you're only allowed one at a time.<br>Also, when you do loose this present one, your next one will cost twice the amount it of the last one.";
 }elseif($ship_type == 1 || $ship_type == 0) {
 	$error_str = "You may not buy this ship type.";
@@ -197,7 +197,7 @@ if ($numships >= $max_ships) {
 	$q_string = $q_string . "'$ship_name','$login_id','$user[login_name]','$user[clan_id]','$ship_stats[type_id]','$ship_stats[name]','$ship_stats[class_abbr]','$ship_stats[fighters]','$ship_stats[max_fighters]','$ship_stats[max_shields]','$ship_stats[cargo_bays]','$ship_stats[mine_rate_metal]','$ship_stats[mine_rate_fuel]','$ship_stats[config]','$ship_stats[size]','$ship_stats[upgrades]','$ship_stats[move_turn_cost]','$ship_stats[point_value]')";
 	dbn($q_string);
 
-	$new_ship_id = mysql_insert_id();
+	$new_ship_id = mysqli_insert_id($database_link);
 
 	#the game goes all screwy if a player get's hold of ship_id 1.
 	if($new_ship_id == 1){
@@ -211,7 +211,7 @@ if ($numships >= $max_ships) {
 
 
 	$oo_str = "";
-	if(ereg("oo",$ship_stats['config'])) {
+	if(preg_match('/oo/', $ship_stats['config'])) {
 		if($user['one_brob']){
 			dbn("update ${db_name}_users set one_brob = one_brob + one_brob where login_id = '$user[login_id]'");
 		} else {

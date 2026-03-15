@@ -50,7 +50,7 @@ if($user['genesis'] < 1) {
 
 	// build the new planet
 	dbn("insert into ${db_name}_planets (planet_name,location,planet_type,login_id,login_name,clan_id,planet_img) values ('$planet_name', '$user[location]', '0', '$user[login_id]', '$user[login_name]', '$clan_id', '$planet_img')");
-	$last_planet = mysql_insert_id();
+	$last_planet = mysqli_insert_id($database_link);
 
 	if ($uv_planet_slots_use) {
 		dbn("UPDATE `{$db_name}_stars` SET `planetary_slots` = `planetary_slots` - 1 where `star_id` = $star[star_id]");

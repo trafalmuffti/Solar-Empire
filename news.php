@@ -102,7 +102,7 @@ function search_the_db($term,$can_do_stop,$db_to_search,$search_page,$field_in_d
 			if(preg_match("/".preg_quote($value)."/i",$search_results_text[$primary_counter])) {
 				$search_results_finds[$primary_counter]++;
 				$search_results_score[$primary_counter] += (substr_count(strtolower($search_results_text[$primary_counter]), $value) -1) * 2;
-				$search_results_text[$primary_counter] = eregi_replace("$value","<font color=lime>$value</font>",$search_results_text[$primary_counter]);
+				$search_results_text[$primary_counter] = preg_replace('/' . preg_quote($value, '/') . '/i', '<font color=lime>$0</font>', $search_results_text[$primary_counter]);
 			}
 		}
 
@@ -132,7 +132,7 @@ function search_the_db($term,$can_do_stop,$db_to_search,$search_page,$field_in_d
 		$ret_str .= make_table(array("",""));
 
 		//cycle through the results for the final output.
-		while($var = each($search_results_text)) {
+		foreach ($search_results_text as $var_key => $var_val) {
 			if($num == 0){//first result, determine how many of the keywords where found.
 				$keep_track = $search_results_finds[$num];
 				$k_temp_tracker = count($keywords);
@@ -149,7 +149,7 @@ function search_the_db($term,$can_do_stop,$db_to_search,$search_page,$field_in_d
 				break;
 			}
 
-			$ret_str .= quick_row("<b>".date("M d - H:i",$search_results_timestamp[$num]),$var[1]);
+			$ret_str .= quick_row("<b>".date("M d - H:i",$search_results_timestamp[$num]),$var_val);
 			$num++;
 		}
 		//end table, then return results.
@@ -181,7 +181,9 @@ db("select count(*) from ${db_name}_news");
 $news_ents = dbr(0);
 
 if (!isset($news_posts_show)) {
-	$news_posts_show = $user_options['news_back'];
+	$news_posts_show = (int)$user_options['news_back'];
+} else {
+	$news_posts_show = (int)$news_posts_show;
 }
 
 if (!isset($prev)) {
@@ -190,6 +192,7 @@ if (!isset($prev)) {
 	$prev2 = $news_posts_show;
 	$prev = $news_posts_show;
 } else {
+	$prev = (int)$prev;
 	$prev3 = $prev - $news_posts_show;
 	$prev2 = $prev + $news_posts_show;
 	$text .= "<a href=news.php?prev=$prev3>Back to posts $prev3 to $prev</a><p>";
