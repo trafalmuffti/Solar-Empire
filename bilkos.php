@@ -89,7 +89,7 @@ if(isset($collect)){
 			if($numships[0] >= $max_ships){
 				$text .= "You may not collect this item as you are already at the ship limit.";
 			} else {
-				$item[item_code] = eregi_replace("ship","",$item[item_code]);
+				$item[item_code] = preg_replace('/ship/i', '', $item[item_code]);
 
 				#delete old EP's
 				dbn("delete from ${db_name}_ships where login_id = '$user[login_id]' && class_name REGEXP 'Escape'");
@@ -101,7 +101,7 @@ if(isset($collect)){
 				$q_string = $q_string . ") values(";
 				$q_string = $q_string . "'$ship_stats[name]','$user[login_id]','$user[login_name]','$user[clan_id]','$item[type_id]','$ship_stats[type]','$ship_stats[fighters]','$ship_stats[max_fighters]','$ship_stats[max_shields]','$ship_stats[cargo_bays]','$ship_stats[mine_rate_metal]','$ship_stats[mine_rate_fuel]','$ship_stats[config]','$ship_stats[size]','$ship_stats[upgrades]','$ship_stats[num_sa]','$ship_stats[num_pc]','$ship_stats[num_ew]')";
 				dbn($q_string);
-				$user[ship_id] = mysql_insert_id();
+				$user[ship_id] = mysqli_insert_id($database_link);
 
 				db("select * from ${db_name}_ships where ship_id = '$user[ship_id]'");
 				$user_ship = dbr(1);
@@ -111,11 +111,11 @@ if(isset($collect)){
 			}
 		} elseif($item['item_type'] == 3){ #upgrades
 			if($item['item_code'] == "up2"){ #terra maelstrom
-				if(eregi("sw",$user_ship['config'])) {
+				if(preg_match('/sw/i', $user_ship['config'])) {
 					$text .= "This ship has already had its Super Weapon upgraded.";
-				} elseif(eregi("sv",$user_ship['config'])) {
+				} elseif(preg_match('/sv/i', $user_ship['config'])) {
 					$text .= "Your Quark Disrupter has now been upgraded to a Terra Maelstrom... Have Fun!";
-					$user_ship['config'] = eregi_replace("sv","sw",$user_ship['config']);
+					$user_ship['config'] = preg_replace('/sv/i', 'sw', $user_ship['config']);
 					dbn("update ${db_name}_ships set config = '$user_ship[config]' where ship_id = '$user_ship[ship_id]'");
 					$all_done = 1;
 				} else {
@@ -124,7 +124,7 @@ if(isset($collect)){
 			} elseif($user_ship['upgrades'] < 1) { #Ensure enough free slots.
 				$text .= "You must be commanding a ship with at least one upgrade pod free to collect this upgrade.";
 			} elseif($item[item_code] == "upbs"){
-				if(eregi("bs",$user_ship[config])){
+				if(preg_match('/bs/i', $user_ship[config])){
 					$text .= "This ship already has the battleship upgrade. Please command a different ship and try again.";
 				} else {
 					$text .= "This ship has now been upgraded to a <b class=b1>Battleship</b> class ship. This means more damage will be done when attacking, more shields generated per hour, and the maximum fighter capacity can go above $max_non_warship_fighters.";
@@ -143,7 +143,7 @@ if(isset($collect)){
 				dbn("update ${db_name}_ships set max_fighters = '$user_ship[max_fighters]', upgrades = upgrades -1 where ship_id = '$user_ship[ship_id]'");
 				$all_done = 1;
 			} elseif($item[item_code] == "attack_pack"){
-				if(eregi("sj",$user_ship[config])){
+				if(preg_match('/sj/i', $user_ship[config])){
 					$text .= "Ships with SubSpace Jump Drives cannot have shields on them.";
 				} else {
 					$text .= "Your ship has been upgraded with a further 200 shield capacity, and 600 fighter capacity.";

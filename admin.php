@@ -13,11 +13,12 @@ $savedVars = array();
 
 if (isset($game_vars)) {
 	if(isset($save_vars)) {
+		global $database_link;
 		foreach ($_REQUEST as $var => $value) {
-			$value = mysql_real_escape_string($value);
+			$value = mysqli_real_escape_string($database_link, $value);
 			dbn("update ${db_name}_db_vars set value = '$value' where name = '" .
-			 mysql_real_escape_string($var) . "' && '$value' <= max && '$value' >= min");
-			if (mysql_affected_rows() > 0) {
+			 mysqli_real_escape_string($database_link, $var) . "' && '$value' <= max && '$value' >= min");
+			if (mysqli_affected_rows($database_link) > 0) {
 				$savedVars[] = $var;
 			}
 		}
@@ -420,7 +421,7 @@ if(isset($email)){
 		$out .= "<input type=text name=new_mail value='$present_mail[0]' size=30>";
 		$out .= '<p><input type=submit value=Change></form>';
 	} else {
-		if(!ereg("@",$new_mail) || !ereg("\.",$new_mail)){
+		if(!preg_match('/@/',$new_mail) || !preg_match('/\./',$new_mail)){
 			 print_page("Admin Mail","Please Enter a Valid Email Address");
 		}
 			dbn("update se_games set admin_email = '$new_mail' where db_name = '$db_name'");

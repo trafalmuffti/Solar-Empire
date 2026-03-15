@@ -61,7 +61,7 @@ if(isset($retire)) {
 			if($clan['members'] > 1 && $user['login_id'] == $clan['leader_id'] && !$what_to_do){
 				$new_page = "Before you retire you must first select whether you want your clan to be disbanded, or assign a new leader to it:";
 				$new_page .= "<form action=options.php method=POST name=retiring>";
-				while (list($var, $value) = each($HTTP_POST_VARS)) {
+				foreach ($_POST as $var => $value) {
 					$new_page .= "<input type=hidden name=$var value='$value'>";
 				}
 				$new_page .= "<p>Disband Clan <INPUT type=radio name=what_to_do value=1 CHECKED> / Assign New Clan Leader<INPUT type=radio name=what_to_do value=2><p><INPUT type=submit value='Submit'></form>";
@@ -81,7 +81,7 @@ if(isset($retire)) {
 					$new_page .= "<option value=$member_name[login_id]>$member_name[login_name]</option>";
 				}
 				$new_page .= "</select>";
-				while (list($var, $value) = each($HTTP_POST_VARS)) {
+				foreach ($_POST as $var => $value) {
 					$new_page .= "<input type=hidden name=$var value='$value'>";
 				}
 				$new_page .= "<p><INPUT type=submit value='Submit'></form>";

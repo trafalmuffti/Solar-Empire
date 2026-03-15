@@ -49,7 +49,7 @@ if(isset($retire)) {
 		if($clan[members] > 1 && $user[login_id] == $clan[leader_id] && !$what_to_do){
 			$new_page = "Before you retire you must first select whether you want your clan to be disbanded, or assign a new leader to it:";
 			$new_page .= "<form action=location.php method=POST name=retiring>";
-			while (list($var, $value) = each($_POST)) {
+			foreach ($_POST as $var => $value) {
 				$new_page .= "<input type=hidden name=$var value='$value'>";
 			}
 			$new_page .= "<p>Disband Clan <INPUT type=radio name=what_to_do value=1 CHECKED> / Assign New Clan Leader<INPUT type=radio name=what_to_do value=2><p><INPUT type=submit value='Submit'></form>";
@@ -70,7 +70,7 @@ if(isset($retire)) {
 				$new_page .= "<option value=$member_name[login_id]>$member_name[login_name]</option>";
 			}
 			$new_page .= "</select>";
-			while (list($var, $value) = each($_POST)) {
+			foreach ($_POST as $var => $value) {
 				$new_page .= "<input type=hidden name=$var value='$value'>";
 			}
 			$new_page .= "<p><INPUT type=submit value='Submit'></form>";
@@ -109,7 +109,7 @@ END;
 		echo "<p>You are out of the game for <b>$hours_after_death</b> hours.";
 	} else {
 		give_cash(3000);
-		mysql_db_query($database,"update ${db_name}_users set ship_id = 2 where login_id = $user[login_id]") or die("Failure in mysql_db_query function: ".mysql_error());
+		mysqli_query($database_link,"update ${db_name}_users set ship_id = 2 where login_id = $user[login_id]") or die("Failure in query: ".mysqli_error($database_link));
 		echo "<p>Name your new ship.";
 		echo "<form action=ship_build.php method=POST>";
 		echo "<input type=hidden name=ship_type value=$start_ship>";
@@ -152,7 +152,7 @@ if(isset($tow_release)){
 		if(isset($do_ship_type)) {
 			foreach($do_ship_type as $var) {
 				dbn("update ${db_name}_ships set towed_by = '$user[ship_id]' where shipclass = '$var' && login_id = '$user[login_id]' && location='$user[location]'");
-				$q_m += mysql_affected_rows();
+				$q_m += mysqli_affected_rows($database_link);
 			}
 		} else {
 			foreach($do_ship as $var) {
@@ -166,7 +166,7 @@ if(isset($tow_release)){
 		if(isset($do_ship_type)) {
 			foreach($do_ship_type as $var) {
 				dbn("update ${db_name}_ships set towed_by = '0' where shipclass = '$var' && login_id = '$user[login_id]' && location='$user[location]'");
-				$q_m += mysql_affected_rows();
+				$q_m += mysqli_affected_rows($database_link);
 			}
 		} else {
 			foreach($do_ship as $var) {
@@ -222,7 +222,7 @@ if(!empty($command)) {
 
 //Transwarp Burst
 if(!empty($transburst)) {
-	if(!ereg("tw",$user_ship['config'])) {
+	if(!preg_match("/tw/",$user_ship['config'])) {
 		print_page("Transwarp","Your ship is not equipped with a Transwarp Drive.");
 	} elseif($user['turns'] < 15) {
 		print_page("Transwarp","You need <b>15</b> turns to use Transwarp Burst");
@@ -268,11 +268,11 @@ if(!empty($transwarp)) {
 		$mathstuff = round((get_star_dist($user['location'],$transwarp) + $ship_count) / 4) + 1;
 	}
 
-	if(!ereg("tw",$user_ship['config'])) {
+	if(!preg_match("/tw/",$user_ship['config'])) {
 		print_page("Transwarp","Your ship is not equipped with a transwarp drive.");
 	} elseif($transwarp == $user['location']) {
 		$user_loc_message = "You're already there!";
-	} elseif(($transwarp == "") || (!eregi("[0-9]{1,3}",$transwarp)) || ($transwarp > $num_ss)) {
+	} elseif(($transwarp == "") || (!preg_match("/[0-9]{1,3}/i",$transwarp)) || ($transwarp > $num_ss)) {
 		print_page("Transwarp","Invalid transwarp destination.");
 	} elseif(get_star_dist($user['location'],$transwarp) > $tw_distance) {
 		print_page("Transwarp","Your Transwarp drive cannot warp that far. Maximum Transwarp distance of $tw_distance Light Years.");
@@ -310,13 +310,13 @@ if(!empty($subspace)) {
 	db("select count(star_id) from ${db_name}_stars");
 	$num_ss = dbr();
 	$turn = get_star_dist($user[location],$subspace)/2 +1;
-	if(!ereg("sj",$user_ship['config'])) {
+	if(!preg_match("/sj/",$user_ship['config'])) {
 		print_page("Sub-Space","This does not have a Sub-Space Jump Drive.");
 	} elseif($subspace == $user[location]) {
 		$error_str = "You're already there!";
 	} elseif($user[turns] < $turn) {
 		print_page("Sub-Space","You need <b>$turn</b> turns to get that far");
-	} elseif($num_towed > 10 && !ereg("ws",$user_ship['config'])) {
+	} elseif($num_towed > 10 && !preg_match("/ws/",$user_ship['config'])) {
 		print_page("Sub-Space","You can only tow <b>10 </b>ships through subspace, you are towing <b>$num_towed</b>.<br><br>To have unlimited tow capability, purchase and install the <b class=b1>Wormhole Stabiliser</b> Upgrade.");
 	} elseif($subspace > $num_ss[0] || $subspace <= 0) {
 		print_page("Sub-Space","Where are you trying to go? That location doesn't excist. You can only go from systems <b>1</b> to <b>$num_ss[0] </b>using any form of transport.");
@@ -383,7 +383,7 @@ if(isset($toloc)) {
 			dbn("update ${db_name}_users set location = '$toloc' where login_id = '$user[login_id]'");
 
 			if($user['ship_id'] != NULL){
-				if(eregi("br",$user_ship['config'])) {
+				if(preg_match("/br/i",$user_ship['config'])) {
 					$space = empty_bays();
 					$collected = mt_rand(1,3);
 					if($collected >= $space) {
@@ -490,9 +490,9 @@ if ($user['login_id'] != ADMIN_ID) {
 		}
 
 		if($flag_planet_attack){
-			if(ereg("sv",$user_ship['config'])) {
+			if(preg_match("/sv/",$user_ship['config'])) {
 				$error_str .= "<a href=attack.php?quark=1&planet_num=$planet2[planet_id]>Fire Quark Displacer</a>, ";
-			} elseif(ereg("sw",$user_ship['config']) && $enable_superweapons == 1) {
+			} elseif(preg_match("/sw/",$user_ship['config']) && $enable_superweapons == 1) {
 				$error_str .= "<a href=attack.php?terra=1&planet_num=$planet2[planet_id]>Fire Terra Maelstrom</a>, ";
 			}
 			$error_str .= "<a href=planet.php?planet_id=$planet2[planet_id]&attack_planet=1>Attack</a> or Run Away: ";
@@ -541,7 +541,7 @@ if(isset($mine)) {
 	$tempx9x = 1;
 	db("select fighter_set,login_id,clan_id from ${db_name}_planets where location = '$user[location]'");
 	while ($planets = dbr()) {
-		if ($planets['fighter_set'] && ($user['login_id'] == $planets['login_id'] || ($user['clan_id'] == $planets['clan_id'] && $user['clan_id'] > 0)) || ereg("ps",$user_ship['config'])) {
+		if ($planets['fighter_set'] && ($user['login_id'] == $planets['login_id'] || ($user['clan_id'] == $planets['clan_id'] && $user['clan_id'] > 0)) || preg_match("/ps/",$user_ship['config'])) {
 			$tempx9x = 1;
 		} elseif (!$planets['fighter_set']) {
 			$tempx9x = 1;
@@ -626,7 +626,7 @@ if(isset($tow_group) && isset($class)) {
 	} else {
 		dbn("update ${db_name}_ships set towed_by = '$user_ship[ship_id]' where shipclass = '$class' && login_id = '$user[login_id]' && location = '$user[location]'");
 	}
-	$error_str .= mysql_affected_rows()." Ships' Tow Orders Updated.<p>";
+	$error_str .= mysqli_affected_rows($database_link)." Ships' Tow Orders Updated.<p>";
 }
 
 
@@ -668,14 +668,14 @@ if(isset($jettison)) {
 #ships has been told to defend the fleet
 if(isset($defender)){
 	dbn("update ${db_name}_ships set defend_fleet = 1 where ship_id = '$defender' && (config REGEXP 'oo' || config REGEXP 'bs') && login_id = '$user[login_id]' && location = '$user[location]'");
-	if(mysql_affected_rows() == 1){
+	if(mysqli_affected_rows($database_link) == 1){
 		$user_loc_message .= "<p>Ship is now defending the fleet.</p>";
 	} else {
 		$user_loc_message .= "<p>Unable to comply.</p>";
 	}
 } elseif(isset($defender_t)) {
 	dbn("update ${db_name}_ships set defend_fleet = 0 where ship_id = '$defender_t' && login_id = '$user[login_id]' && location = '$user[location]'");
-	if(mysql_affected_rows() == 1){
+	if(mysqli_affected_rows($database_link) == 1){
 		$user_loc_message .= "<p>Ship has now resumed normal activities.</p>";
 	} else {
 		$user_loc_message .= "<p>Unable to comply.</p>";
@@ -898,9 +898,9 @@ if($user['location'] == 1){ //system 1. Only earth
 			} else {
 				if($flag_planet_attack != 0){
 					$temp_str .= "- <a href=planet.php?planet_id=$planets[planet_id]&attack_planet=1>Attack</a>";
-					if(ereg("sv",$user_ship['config'])) { //quark disrupter
+					if(preg_match("/sv/",$user_ship['config'])) { //quark disrupter
 						$temp_str .= " - <a href=attack.php?quark=1&planet_num=$planets[planet_id]>Fire Quark Displacer</a>";
-					} elseif(ereg("sw",$user_ship['config']) && $enable_superweapons == 1) { //terra maelstrom
+					} elseif(preg_match("/sw/",$user_ship['config']) && $enable_superweapons == 1) { //terra maelstrom
 						$temp_str .= " - <a href=attack.php?terra=1&planet_num=$planets[planet_id]>Fire Terra Maelstrom</a>";
 					}
 					if($planets['pass'] != '0') {
@@ -979,7 +979,7 @@ if($user['show_user_ships'] == 1) {
 			$cloak_str_end = "";
 			$ships['ship_name'] = stripslashes($ships['ship_name']);
 			#ship is cloaked.
-			if(ereg("ls",$ships['config']) || ereg("hs",$ships['config'])){
+			if(preg_match("/ls/",$ships['config']) || preg_match("/hs/",$ships['config'])){
 				$cloak_str_start = "<b class=cloak>";
 				$cloak_str_end = "</b>";
 			}
@@ -1012,7 +1012,7 @@ if($user['show_user_ships'] == 1) {
 			#show checkbox (for Moris tow method)
 			if($count[0] > 1 && $user_options['tow_method'] == 2){
 				$error_str .= " - <a href=location.php?command=$ships[ship_id]>Command</a>";
-				if(($ships['defend_fleet'] == 0) && (eregi("bs",$ships['config']) || eregi("oo",$ships['config']))) {
+				if(($ships['defend_fleet'] == 0) && (preg_match("/bs/i",$ships['config']) || preg_match("/oo/i",$ships['config']))) {
 					$error_str .= " - <a href=location.php?defender=$ships[ship_id]>Passive</a>";
 				} elseif($ships['defend_fleet'] == 1) {
 					$error_str .= " - <a href=location.php?defender_t=$ships[ship_id]>Defending</a>";
@@ -1020,7 +1020,7 @@ if($user['show_user_ships'] == 1) {
 				$error_str .= " - <input type=checkbox name=do_ship[$ships[ship_id]] value=$ships[ship_id]><br>";
 			} else {
 				$error_str .= " - <a href=location.php?command=$ships[ship_id]>Command</a>";
-				if(($ships['defend_fleet'] == 0) && (eregi("bs",$ships['config']) || eregi("oo",$ships['config']))) {
+				if(($ships['defend_fleet'] == 0) && (preg_match("/bs/i",$ships['config']) || preg_match("/oo/i",$ships['config']))) {
 					$error_str .= " - <a href=location.php?defender=$ships[ship_id]>Passive</a><br>";
 				} elseif($ships['defend_fleet'] == 1) {
 					$error_str .= " - <a href=location.php?defender_t=$ships[ship_id]>Defending</a><br>";
@@ -1123,11 +1123,11 @@ if ($user['show_enemy_ships'] == 1) {
 			$cloak_str_end = "";
 
 			#player is able to see only non-cloaked ships, unless conditions are met.
-			if((!ereg("ls",$ships['config']) && !ereg("hs",$ships['config'])) || ($ships['clan_id'] == $user['clan_id'] && $user['clan_id'] > 0) || (ereg("ls",$ships['config']) && ereg("sc",$user_ship['config'])) || $user['login_id'] == ADMIN_ID){
+			if((!preg_match("/ls/",$ships['config']) && !preg_match("/hs/",$ships['config'])) || ($ships['clan_id'] == $user['clan_id'] && $user['clan_id'] > 0) || (preg_match("/ls/",$ships['config']) && preg_match("/sc/",$user_ship['config'])) || $user['login_id'] == ADMIN_ID){
 				$error_str .= print_name($ships);
 
 				#sets some cloak text into a string, if a ship is cloaked.
-				if(ereg("ls",$ships['config']) || ereg("hs",$ships['config'])){
+				if(preg_match("/ls/",$ships['config']) || preg_match("/hs/",$ships['config'])){
 					$cloak_str_start = "<b class=cloak>";
 					$cloak_str_end = "</b>";
 				}
@@ -1139,15 +1139,15 @@ if ($user['show_enemy_ships'] == 1) {
 				} else {
 					$error_str .= "$cloak_str_start	$ships[ship_name] ($ships[class_name] w/ <b>$ships[fighters]</b> fighters)".$cloak_str_end;
 				}
-			} elseif(ereg("hs",$ships['config']) && !ereg("sc",$user_ship['config'])) { #hs without scanner
+			} elseif(preg_match("/hs/",$ships['config']) && !preg_match("/sc/",$user_ship['config'])) { #hs without scanner
 				$error_str .= "<b class=cloak>::::: ".discern_size($ships['size'])." Disturbance Detected:::::</b>";
-			} elseif(ereg("hs",$ships['config']) && ereg("sc",$user_ship['config'])) { # hs, with scanner.
+			} elseif(preg_match("/hs/",$ships['config']) && preg_match("/sc/",$user_ship['config'])) { # hs, with scanner.
 				$error_str .= "<b>Unknown Owner</b><b class=cloak> $ships[ship_name] ($ships[class_name] w/ <b>$ships[fighters]</b> fighters)</b>";
-			} elseif(ereg("ls",$ships['config']) && !ereg("sc",$user_ship['config'])) { # ls, no scanner.
+			} elseif(preg_match("/ls/",$ships['config']) && !preg_match("/sc/",$user_ship['config'])) { # ls, no scanner.
 				$error_str .= "<b class=cloak>:::::Cloaked $ships[class_name] Detected:::::</b>";
 			}
 
-			if ($user['login_id'] != ADMIN_ID && (($user['clan_id'] == $ships['clan_id'] && $user['clan_id'] > 0) || ($can_attack == 0 || $ships['turns_run'] < $turns_safe) || ((ereg("ls",$ships['config']) || ereg("hs",$ships['config'])) && !ereg("sc", $user_ship['config'])) || $ships['login_id'] == ADMIN_ID)) {
+			if ($user['login_id'] != ADMIN_ID && (($user['clan_id'] == $ships['clan_id'] && $user['clan_id'] > 0) || ($can_attack == 0 || $ships['turns_run'] < $turns_safe) || ((preg_match("/ls/",$ships['config']) || preg_match("/hs/",$ships['config'])) && !preg_match("/sc/", $user_ship['config'])) || $ships['login_id'] == ADMIN_ID)) {
 				$error_str .= "<br>";
 			} else {
 				$error_str .= " - <a href=attack.php?target=$ships[ship_id]>Attack</a><br>";
@@ -1180,12 +1180,12 @@ if ($user['show_enemy_ships'] == 1) {
 
 			!isset($ships['config']) ? $ships['config'] = "" : 1;
 			#show un-cloaked ships
-			if(!ereg("ls",$ships['config']) && !ereg("hs",$ships['config'])){
+			if(!preg_match("/ls/",$ships['config']) && !preg_match("/hs/",$ships['config'])){
 				$error_str .= print_name($ships);
 				$error_str .= " has <b>$ships[total]</b> Ship(s) w/ <b>$ships[fighters]</b> Fighters";
 
 				#show attack link next to group of ships.
-				if(($user['clan_id'] == $ships['clan_id'] && $user['clan_id'] > 0) || ($can_attack == 0 || $ships['turns_run'] < $turns_safe) || ((ereg("ls",$ships['config']) || ereg("hs",$ships['config'])) && !ereg("sc",$user_ship['config']))){
+				if(($user['clan_id'] == $ships['clan_id'] && $user['clan_id'] > 0) || ($can_attack == 0 || $ships['turns_run'] < $turns_safe) || ((preg_match("/ls/",$ships['config']) || preg_match("/hs/",$ships['config'])) && !preg_match("/sc/",$user_ship['config']))){
 					$error_str .= "<br>";
 				} else {
 					db("select ship_id from ${db_name}_ships where login_id = '$ships[login_id]' && location='$user[location]' limit 1");
@@ -1194,9 +1194,9 @@ if ($user['show_enemy_ships'] == 1) {
 				}
 
 			#show cloaked ships if certain conditions are met.
-			} elseif((ereg("ls",$ships['config']) && ereg("sc",$user_ship['config'])) || ($ships['clan_id'] == $user['clan_id'] && $user['clan_id'] > 0) || $user['login_id'] == ADMIN_ID){
+			} elseif((preg_match("/ls/",$ships['config']) && preg_match("/sc/",$user_ship['config'])) || ($ships['clan_id'] == $user['clan_id'] && $user['clan_id'] > 0) || $user['login_id'] == ADMIN_ID){
 				$error_str .= print_name($ships);
-				if(ereg("ls",$ships['config'])){
+				if(preg_match("/ls/",$ships['config'])){
 					$error_str .= "<b class=cloak> has <b>$ships[total]</b> Cloaked Ship(s) w/ <b>$ships[fighters]</b> Fighters</b>";
 				} else {
 					$error_str .= "<b class=cloak> has <b>$ships[total]</b> Highly Cloaked Ship(s) w/ <b>$ships[fighters]</b> Fighters</b>";
@@ -1214,7 +1214,7 @@ if ($user['show_enemy_ships'] == 1) {
 			#give only brief details about cloaked ships if none of the requisite conditions are met.
 			} else {
 				$cloaked_ships += $ships['total'];
-				if(ereg("sc",$user_ship['config']) && ereg("hs",$ships['config'])){
+				if(preg_match("/sc/",$user_ship['config']) && preg_match("/hs/",$ships['config'])){
 					$cloaked_figs += $ships['fighters'];
 					db("select ship_id from ${db_name}_ships where login_id = '$ships[login_id]' && location='$user[location]' && config REGEXP 'hs' limit 1");
 					$to_attack = dbr(1);

@@ -79,7 +79,7 @@ if($buy ==3) { //Plasma Cannon
 		take_cash($plasma_cannon_c);
 		take_tech($plasma_cannon_t);
 
-		if (!eregi("pc",$old_config)){
+		if (!preg_match('/pc/i', $old_config)){
 			$user_ship[config] = $old_config.":pc";
 		}
 
@@ -104,7 +104,7 @@ if($buy ==3) { //Plasma Cannon
 		take_cash($silicon_armour_c);
 		take_tech($silicon_armour_t);
 
-		if (!eregi("sa",$old_config)){
+		if (!preg_match('/sa/i', $old_config)){
 			$user_ship[config] = $old_config.":sa";
 		}
 
@@ -130,7 +130,7 @@ if($buy ==3) { //Plasma Cannon
 		take_cash($electronic_warfare_c);
 		take_tech($electronic_warfare_t);
 
-		if (eregi("ew",$old_config)){
+		if (preg_match('/ew/i', $old_config)){
 			$user_ship[config] = $old_config.":ew";
 		}
 		dbn("update ${db_name}_ships set config = '$user_ship[config] ',upgrades = upgrades - 1, num_ew = num_ew + 1 where ship_id = '$user[ship_id]'");

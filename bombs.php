@@ -85,11 +85,12 @@ $planets = dbr();
 			post_news("<b class=b1>$user[login_name]</b> imploded a Alpha Bomb in system #$user_ship[location]");
 			get_star();
 
-			$lastresort = mysql_query("select s.ship_id,s.ship_name,s.login_id,s.class_name from ${db_name}_ships s, ${db_name}_users u where s.location = '$user[location]' && u.login_id != 1 && s.ship_id > 1 && s.login_id = u.login_id && u.turns_run > '$turns_safe'") or mysql_die("");
+			global $database_link;
+			$lastresort = mysqli_query($database_link, "select s.ship_id,s.ship_name,s.login_id,s.class_name from ${db_name}_ships s, ${db_name}_users u where s.location = '$user[location]' && u.login_id != 1 && s.ship_id > 1 && s.login_id = u.login_id && u.turns_run > '$turns_safe'") or dbDie();
 
 			$ship_counter = 0;
 			$victims = array();
-			while($target_ship = mysql_fetch_array($lastresort)) {
+			while($target_ship = mysqli_fetch_array($lastresort)) {
 				dbn("update ${db_name}_ships set shields = 0 where ship_id = '$target_ship[ship_id]'");
 				$ship_counter++;
 				$victims[$target_ship['login_id']] .= "\n<br><b class=b1>$target_ship[ship_name]</b> ($target_ship[class_name])";
@@ -179,12 +180,12 @@ if (empty($planets) || $user['login_id'] == ADMIN_ID) {
 		$dam_victim = array();
 		$destroyed_ships = 0;
 
-		$lastresort = mysql_query("select s.fighters,s.shields,s.ship_id,s.metal,s.fuel,s.location,s.login_id,s.class_name,s.ship_name,s.point_value,u.login_name, s.num_sa as num_sa from ${db_name}_ships s,${db_name}_users u where s.location = '$user[location]' && s.ship_id > '1' && s.login_id >'1' && s.login_id = u.login_id && u.turns_run >= '$turns_safe'") or mysql_die("Bombs are messed up.");
+		$lastresort = mysqli_query($database_link, "select s.fighters,s.shields,s.ship_id,s.metal,s.fuel,s.location,s.login_id,s.class_name,s.ship_name,s.point_value,u.login_name, s.num_sa as num_sa from ${db_name}_ships s,${db_name}_users u where s.location = '$user[location]' && s.ship_id > '1' && s.login_id >'1' && s.login_id = u.login_id && u.turns_run >= '$turns_safe'") or dbDie();
 
 		$elim = 0;
 
 		#loop through players to damage.
-		while($target_ship = mysql_fetch_array($lastresort)) {
+		while($target_ship = mysqli_fetch_array($lastresort)) {
 			#db("select login_name,login_id,ship_id from ${db_name}_users where login_id = '$target_ship[login_id]'");
 			#$target = dbr();
 

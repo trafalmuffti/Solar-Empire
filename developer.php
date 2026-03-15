@@ -78,7 +78,7 @@ if(isset($send_message)){
 		$out_str .= quick_row("Avg. Page Views/Player:",number_format($serv1[3]/$serv1[0],2));
 		$out_str .= "</table><br><br><br>";
 
-		$out_str .= "<b class=b1>MySQL Server Details</b><br>".preg_replace("/  /","<br>", mysql_stat($database_link));
+		$out_str .= "<b class=b1>MySQL Server Details</b><br>".preg_replace("/  /","<br>", mysqli_stat($database_link));
 
 
 	} else{
@@ -186,11 +186,12 @@ if(isset($send_message)){
 
 //optimise the DB tables.
 }elseif(isset($optimise)){
+	global $database_link;
 	$tables_str = "";
 	$count = 0;
 	//select all tables from the DB
-	$tables = mysql_list_tables(DATABASE);
-	while ($row = mysql_fetch_row($tables)) {
+	$tables = mysqli_query($database_link, "SHOW TABLES");
+	while ($row = mysqli_fetch_row($tables)) {
 		$tables_str .= " `$row[0]`, ";
 		++$count;
 	}

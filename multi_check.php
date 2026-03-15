@@ -6,6 +6,8 @@ require_once('inc/user.inc.php');
 	print_page('Access Denied','Admin Only!!!!');
 }*/
 
+global $database_link;
+
 $text = <<<END
 <h1>Multi-Scanner</h1>
 <p>This Multi Scanner does not tell you whether or not these players are guilty.
@@ -15,15 +17,15 @@ find players with the same IP address.</p>
 
 END;
 
-$ipList = mysql_query("SELECT DISTINCT `last_ip` FROM `{$db_name}_users` ORDER BY `last_ip`");
-while(list($ip) = mysql_fetch_row($ipList)) {
-	$associated = mysql_query("SELECT `login_id` FROM `{$db_name}_users` WHERE `last_ip`='$ip' ORDER BY `login_name`");
-	if (mysql_num_rows($associated) <= 1) {
+$ipList = mysqli_query($database_link, "SELECT DISTINCT `last_ip` FROM `{$db_name}_users` ORDER BY `last_ip`");
+while(list($ip) = mysqli_fetch_row($ipList)) {
+	$associated = mysqli_query($database_link, "SELECT `login_id` FROM `{$db_name}_users` WHERE `last_ip`='$ip' ORDER BY `login_name`");
+	if (mysqli_num_rows($associated) <= 1) {
 		continue;
 	}
 
 	$badGuy = array();
-	while (list($id) = mysql_fetch_row($associated)) {
+	while (list($id) = mysqli_fetch_row($associated)) {
 		$badGuy[] = array('login_id' => $id);
 	}
 

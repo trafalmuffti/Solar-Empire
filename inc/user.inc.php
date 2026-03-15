@@ -524,12 +524,12 @@ function &formatName($id, $name, $clanId, $clanSym, $clanCol)
 //print clickable name of $player
 function print_name($player)
 {
-	global $db_name, $user_options;
+	global $db_name, $user_options, $database_link;
 	static $cache = array();
 
 	if (!isset($cache[$player['login_name']])) {//this user not cached
-		$pQuery = mysql_query("select u.login_id, u.login_name, u.clan_id, u.clan_sym_color,u.clan_sym from ${db_name}_users u where u.login_id = '$player[login_id]'");
-		$player = mysql_fetch_assoc($pQuery);
+		$pQuery = mysqli_query($database_link, "select u.login_id, u.login_name, u.clan_id, u.clan_sym_color,u.clan_sym from ${db_name}_users u where u.login_id = '$player[login_id]'");
+		$player = mysqli_fetch_assoc($pQuery);
 
 		$cache[$player['login_name']] = formatName($player['login_id'],
 		 $player['login_name'], $player['clan_id'], $player['clan_sym'],
@@ -724,7 +724,7 @@ Create an Escape Pod Function
 //function to create an escape pod
 function create_escape_pod($target)
 {
-	global $db_name;
+	global $db_name, $database_link;
 	$rand_star = random_system_num(); #make a random system number up.
 #	$rand_star = 1;
 	$ship_types = load_ship_types(); #load ship data
@@ -732,7 +732,7 @@ function create_escape_pod($target)
 	$q_string = "insert into ${db_name}_ships (ship_name, login_id, login_name, shipclass, class_name, class_name_abbr, fighters, max_fighters, max_shields, cargo_bays, mine_rate_metal, mine_rate_fuel, move_turn_cost, location, config,clan_id";
 	$q_string .= ") values('Escape Pod',$target[login_id],'$target[login_name]',2,'$ship_stats[name]','$ship_stats[class_abbr]',$ship_stats[fighters],$ship_stats[max_fighters],$ship_stats[max_shields],$ship_stats[cargo_bays],$ship_stats[mine_rate_metal],$ship_stats[mine_rate_fuel],$ship_stats[move_turn_cost],$rand_star,'$ship_stats[config]','$target[clan_id]')";
 	dbn($q_string);
-	$ship_id = mysql_insert_id();
+	$ship_id = mysqli_insert_id($database_link);
 	dbn("update ${db_name}_users set location = '$rand_star', ship_id ='$ship_id' where login_id = '$target[login_id]'");
 	$target['location'] = $rand_star;
 	$target['ship_id'] = $ship_id;

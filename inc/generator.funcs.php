@@ -515,17 +515,21 @@ function get_closest_systems($sys, $systems, $howmany) {
 	asort($dists,SORT_NUMERIC);
 
 	//link to as many of the closest systems as can.
+	reset($dists);
 	while(count($systems_to_link) < $howmany) {
-		if(!$present_sys = each($dists)) {//get a system out of the dist array. RETURN if none.
+		$present_sys_key = key($dists);
+		$present_sys_value = current($dists);
+		if($present_sys_key === null) {//get a system out of the dist array. RETURN if none.
 			return $systems_to_link;
 		}
+		next($dists);
 
 		//too far away to be linked to (Sol System excepted).
-		if($present_sys['value'] > $UNI['link_dist'] && $UNI['link_dist'] > 0 && $sys['num'] != 0){
+		if($present_sys_value > $UNI['link_dist'] && $UNI['link_dist'] > 0 && $sys['num'] != 0){
 			return $systems_to_link;
 		}
 
-		$systems_to_link[] = $systems[$present_sys['key']];
+		$systems_to_link[] = $systems[$present_sys_key];
 	}
 	return $systems_to_link;
 }

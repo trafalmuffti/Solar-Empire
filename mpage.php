@@ -29,8 +29,8 @@ if(isset($clear_messages)) {
 	} else {
 		$q_m = 0;
 		$temp656 = $del_mess;
-		while ($var = each($temp656)) {
-		  dbn("delete from ${db_name}_messages where message_id = '$var[value]' && login_id = '$user[login_id]'");
+		foreach ($temp656 as $var_key => $var_val) {
+		  dbn("delete from ${db_name}_messages where message_id = '$var_val' && login_id = '$user[login_id]'");
 		  $q_m++;
 		}
 		$error_str .= "<b>$q_m</b> Message(s) Deleted.<p>";

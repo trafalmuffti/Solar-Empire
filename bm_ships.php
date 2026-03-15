@@ -86,7 +86,7 @@ if (isset($ship_type)){
 		$q_string = $q_string . "'$ship_name','$login_id','$user[login_name]',$user[location],'$user[clan_id]','$ship_stats[type_id]','$ship_stats[name]','$ship_stats[class_abbr]','$ship_stats[fighters]','$ship_stats[max_fighters]','$ship_stats[max_shields]','$ship_stats[cargo_bays]','$ship_stats[mine_rate_metal]','$ship_stats[mine_rate_fuel]','$ship_stats[config]','$ship_stats[size]','$ship_stats[upgrades]','$ship_stats[move_turn_cost]',$ship_stats[point_value],$ship_stats[num_pc],$ship_stats[num_ot],$ship_stats[num_sa],$ship_stats[num_dt],$ship_stats[num_ew])";
 		dbn($q_string);
 
-		$new_ship_id = mysql_insert_id();
+		$new_ship_id = mysqli_insert_id($database_link);
 
 		#the game goes all screwy if a player get's hold of ship_id 1.
 		if($new_ship_id == 1){
@@ -101,7 +101,7 @@ if (isset($ship_type)){
 		empty_bays($user_ship);
 
 		$oo_str = "";
-		if(ereg("oo",$ship_stats['config'])) {
+		if(preg_match('/oo/', $ship_stats['config'])) {
 			if($user['one_brob']){
 				dbn("update ${db_name}_users set one_brob = one_brob + one_brob where login_id = '$user[login_id]'");
 			} else {
@@ -140,7 +140,7 @@ foreach($ship_types as $num => $ship_stats){
 	if($ship_stats['tcost'] == 0){ //skip non-tech ships.
 		continue;
 	} else {
-		if(ereg("oo",$ship_stats['config'])) {
+		if(preg_match('/oo/', $ship_stats['config'])) {
 			if($user['one_brob']) {
 				$ship_stats['cost'] = $ship_stats['cost'] * $user['one_brob'];
 				$ship_stats['tcost'] = $ship_stats['tcost'] * $user['one_brob'];
