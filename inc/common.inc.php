@@ -317,12 +317,15 @@ function check_auth() {
 
 	//get all details for the user with that sessionid/login_id combo
 	//if the admin, don't use the session_id as a key
-	db("select * from user_accounts where login_id = '$login_id' && session_id = '$_COOKIE[session_id]'");
+	$safe_login_id = (int)$login_id;
+	$safe_session_id = mysql_real_escape_string($_COOKIE['session_id'] ?? '');
+	db("select * from user_accounts where login_id = '$safe_login_id' && session_id = '$safe_session_id'");
 	$p_user = dbr(1);
 
 	//admin session id/ session_exp
 	if ($login_id == 1) {
-		db("select * from se_games where session_id = '$session_id'");
+		$safe_sess = mysql_real_escape_string($session_id);
+		db("select * from se_games where session_id = '$safe_sess'");
 		$game_info = dbr(1);
 		$p_user['session_id'] = $game_info['session_id'];
 		$p_user['session_exp'] = $game_info['session_exp'];
@@ -341,12 +344,12 @@ function check_auth() {
 		header('Location: login_form.php');
 		exit;
 	} elseif ($login_id != 1) { //session o.k.
-		dbn("update user_accounts set session_exp = '$next_exp', page_views = page_views + 1 where login_id = '$login_id'");
+		dbn("update user_accounts set session_exp = " . (int)$next_exp . ", page_views = page_views + 1 where login_id = " . (int)$login_id);
 		++$p_user['page_views'];
 		$p_user['session_exp'] = $next_exp;
 		$db_name = $p_user['in_game'];
 	} elseif($login_id == 1){ //update admin session time
-		dbn("update se_games set session_exp = '$next_exp' where db_name = '$db_name'");
+		dbn("update se_games set session_exp = " . (int)$next_exp . " where db_name = '" . mysql_real_escape_string($db_name) . "'");
 		$p_user['session_exp'] = $next_exp;
 	}
 }

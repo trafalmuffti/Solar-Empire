@@ -11,7 +11,10 @@ echo $rs."<BR><BR>";
 //Connect to the database
 db_connect();
 
-$db_name = $_GET['db_name'];
+$db_name = $_GET['db_name'] ?? '';
+if (!preg_match('/^[a-zA-Z0-9_]+$/', $db_name)) {
+	exit('Invalid game name.');
+}
 
 db("select name, value, descript from ${db_name}_db_vars order by name");
 

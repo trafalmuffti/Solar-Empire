@@ -181,7 +181,9 @@ db("select count(*) from ${db_name}_news");
 $news_ents = dbr(0);
 
 if (!isset($news_posts_show)) {
-	$news_posts_show = $user_options['news_back'];
+	$news_posts_show = (int)$user_options['news_back'];
+} else {
+	$news_posts_show = (int)$news_posts_show;
 }
 
 if (!isset($prev)) {
@@ -190,6 +192,7 @@ if (!isset($prev)) {
 	$prev2 = $news_posts_show;
 	$prev = $news_posts_show;
 } else {
+	$prev = (int)$prev;
 	$prev3 = $prev - $news_posts_show;
 	$prev2 = $prev + $news_posts_show;
 	$text .= "<a href=news.php?prev=$prev3>Back to posts $prev3 to $prev</a><p>";
